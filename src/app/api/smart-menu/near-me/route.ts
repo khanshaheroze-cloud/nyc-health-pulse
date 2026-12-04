@@ -5,7 +5,8 @@ import { matchGenericCategory, templateByCuisineKey, displayCuisine, type Generi
 import { classificationOverride, refinedCategoryOverride } from "@/lib/venueClassification";
 import { categoryFromPlacesTypes, categoryFromDohmhCuisine, chainRefinedCategory, reconcileGenericCategory, confirmsCafeFoodService, CATEGORY_META, type RefinedCategory } from "@/lib/refinedCategory";
 import { canonicalBrand, normalizeVenueName, normalizePlacesName, healthyPickEligibility, classifyOrgVenue } from "@/lib/venue-normalize";
-import { snapCoords, snapPadMeters, GRID_FINE } from "@/lib/geoSnap";
+import { snapCoords, GRID_FINE } from "@/lib/geoSnap";
+import { venuesNear } from "@/lib/dohmhVenues";
 import { getVenueByCamis, badgeState, type BadgeState } from "@/lib/verifiedVenues";
 import { chainHours, parseVerifiedHours, evaluateOpen, hoursChip, type OpenState, type VenueHours } from "@/lib/hours";
 import { orderPicks, applyCalDisplayRule } from "@/lib/pickRanking";
@@ -326,14 +327,14 @@ export async function GET(req: NextRequest) {
 
     // Snapped query center → shared Next data-cache entry for everyone in the
     // same ~500m cell; padded radius + true-distance filter keep results exact
+    // Venues come from the Supabase DOHMH mirror, nearest-first from the TRUE
+    // query point (Dec 2026). The old live Socrata query (800 inspection rows
+    // ordered by grade, around a snapped cell) silently returned [] on 503s
+    // and an arbitrary non-nearest subset in dense Manhattan. The snapped
+    // cell is still used for the shared Places bodega cache below.
     const RADIUS_M = 800;
     const snapped = snapCoords(latNum, lngNum, GRID_FINE);
-    const paddedRadius = RADIUS_M + snapPadMeters(GRID_FINE);
-    const where = `within_circle(location, ${snapped.lat}, ${snapped.lng}, ${paddedRadius}) AND grade IN('A','B')`;
-    const url = `https://data.cityofnewyork.us/resource/43nn-pn8j.json?$where=${encodeURIComponent(where)}&$select=camis,dba,cuisine_description,grade,building,street,boro,latitude,longitude,inspection_date&$limit=800&$order=grade ASC`;
-
-    const res = await fetch(url, { next: { revalidate: 3600 } });
-    const rawRows: DOHMHRow[] = res.ok ? await res.json() : [];
+    const { rows: rawRows, source: venueSource } = await venuesNear(latNum, lngNum, RADIUS_M);
 
     // DOHMH returns one row per inspection(×violation). Collapse to the most
     // recent graded inspection per venue BEFORE ranking — first-row-wins was
@@ -1068,11 +1069,13 @@ export async function GET(req: NextRequest) {
     // One line per request: duration + Places calls it triggered. Warm cells
     // must log ms<500 places_calls=0; anything else is a cache regression.
     console.log(
-      `[smart-menu] timing ms=${Date.now() - t0} places_calls=${placesCallsToday() - placesCallsBefore} meal=${meal} results=${final.length} excluded=${excludedPayload.length}`,
+      `[smart-menu] timing ms=${Date.now() - t0} venues=${venueSource}:${rawRows.length} places_calls=${placesCallsToday() - placesCallsBefore} meal=${meal} results=${final.length} excluded=${excludedPayload.length}`,
     );
     return NextResponse.json({ restaurants: final, excluded: excludedPayload });
   } catch (err) {
+    // A failure is an ERROR (503), never "zero restaurants nearby" — the
+    // client shows retry instead of an empty-looking neighborhood.
     console.error("smart-menu/near-me error:", err);
-    return NextResponse.json({ restaurants: [] });
+    return NextResponse.json({ error: "restaurant lookup failed", restaurants: [] }, { status: 503 });
   }
 }

@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/dohmh-sync",
+      "schedule": "0 7 * * *"
+    },
+    {
       "path": "/api/digest?frequency=weekly",
       "schedule": "0 13 * * 1"
     },
