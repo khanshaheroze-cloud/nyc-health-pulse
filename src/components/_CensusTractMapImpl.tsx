@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
+import { MapContainer, GeoJSON } from "react-leaflet";
+import { BaseTiles } from "@/components/map/BaseTiles";
 import "leaflet/dist/leaflet.css";
 import type { PathOptions } from "leaflet";
 import { TRACT_METRIC_CONFIG, type TractMetric } from "./CensusTractMap";
@@ -97,11 +98,7 @@ export default function CensusTractMapImpl({ metric, height }: Props) {
       style={{ height, width: "100%", background: "#FAFAF7" }}
       scrollWheelZoom={false}
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-        attribution="© OpenStreetMap © CartoDB"
-        maxZoom={18}
-      />
+      <BaseTiles variant="streets" />
       <GeoJSON
         key={metric}
         data={geojson}

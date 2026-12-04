@@ -13,7 +13,7 @@ const url = process.argv[2] || "https://pulsenyc.app/";
 // (WedgeSection, round 4+). The pre-round-4 hand-typed line lacked it.
 const REQUIRED = [
   { re: /\d+ chains with full nutrition/, why: "data-derived proof line prefix (round 4+ build)" },
-  { re: /(curated LIC guide|LIC menus verified in person)/, why: "honest LIC claim (curated until verification lands)" },
+  { re: /(healthy picks for every kind of spot|menus verified in person)/, why: "honest citywide claim (Dec 2026 unfreeze — no LIC-only copy)" },
   { re: /\d{1,3},000\+ NYC restaurants rated/, why: "data-derived graded-restaurant floor" },
 ];
 

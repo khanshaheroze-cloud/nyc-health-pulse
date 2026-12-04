@@ -276,7 +276,7 @@ export function HomepageEatSmartHero() {
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-[18px] font-bold text-text">🥗 Eat Smart Near You</h2>
             <Link
-              href="/eat-smart"
+              href="/#map"
               className="text-[12px] font-semibold text-hp-green hover:underline"
             >
               Open map →
@@ -406,7 +406,7 @@ export function HomepageEatSmartHero() {
           {displayCards.length > 0 && (
             <div className="flex gap-3 mt-4">
               <Link
-                href="/eat-smart"
+                href="/#map"
                 className="flex-1 text-center px-4 py-2 rounded-xl border border-border-light text-[12px] font-semibold text-dim hover:border-hp-green/30 hover:text-text transition-colors"
               >
                 Open map →

@@ -212,7 +212,7 @@ export default function RootLayout({
                   <div className="flex flex-col gap-2">
                     {[
                       { href: "/", label: "Find Food" },
-                      { href: "/eat-smart", label: "Eat Smart" },
+                      { href: "/#map", label: "Eat Smart" },
                       { href: "/guides", label: "Neighborhood Guides" },
                       { href: "/restaurants", label: "Restaurant Guide" },
                       { href: "/methodology", label: "How PulseScore Works" },

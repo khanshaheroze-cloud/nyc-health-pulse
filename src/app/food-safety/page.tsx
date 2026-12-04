@@ -119,7 +119,7 @@ export default async function FoodSafetyPage() {
 
       {/* Cross-links */}
       <div className="flex flex-wrap gap-3 mt-6">
-        <Link href="/eat-smart" className="flex items-center gap-3 flex-1 min-w-[240px] px-5 py-4 rounded-2xl bg-surface border border-border-light hover:border-hp-green/30 hover:shadow-sm transition-all group">
+        <Link href="/#map" className="flex items-center gap-3 flex-1 min-w-[240px] px-5 py-4 rounded-2xl bg-surface border border-border-light hover:border-hp-green/30 hover:shadow-sm transition-all group">
           <span className="text-lg">🥗</span>
           <div>
             <p className="text-[13px] font-semibold text-text group-hover:text-hp-green transition-colors">Healthy options at this chain</p>

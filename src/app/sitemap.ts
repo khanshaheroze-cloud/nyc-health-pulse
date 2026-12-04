@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const foodRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, lastModified: now, changeFrequency: "daily", priority: 1.0 },
-    { url: `${BASE_URL}/eat-smart`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/app`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE_URL}/guides`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE_URL}/guides/healthy-lunch-under-15-long-island-city`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },

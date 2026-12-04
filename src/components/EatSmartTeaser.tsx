@@ -27,7 +27,7 @@ export function EatSmartTeaser() {
             <p className="text-[13px] text-muted mt-0.5">Find healthy, affordable meals near you</p>
           </div>
         </div>
-        <Link href="/eat-smart" className="text-[13px] font-semibold text-hp-green hover:underline flex-shrink-0">
+        <Link href="/#map" className="text-[13px] font-semibold text-hp-green hover:underline flex-shrink-0">
           Explore meals →
         </Link>
       </div>

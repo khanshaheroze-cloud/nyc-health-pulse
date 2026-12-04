@@ -138,7 +138,7 @@ export function DailyHealthCheck({ airLabel, airAqi, covidLabel, totalHosp, iliR
 
           {/* Daily food tip */}
           <Link
-            href="/eat-smart"
+            href="/#map"
             className="flex items-center gap-2 whitespace-nowrap hover:opacity-70 transition-opacity flex-shrink-0 min-h-[44px]"
           >
             <span className="text-base flex-shrink-0">🥗</span>

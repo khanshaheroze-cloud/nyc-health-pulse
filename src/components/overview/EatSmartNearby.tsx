@@ -351,7 +351,7 @@ export function EatSmartNearby() {
             )}
 
             <Link
-              href="/eat-smart"
+              href="/#map"
               className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-accent/30 text-[13px] font-bold text-accent hover:bg-accent/5 transition-colors"
             >
               See All {EAT_SMART_CHAINS.length} Chains →
@@ -405,7 +405,7 @@ export function EatSmartNearby() {
                 }
               </div>
               <Link
-                href="/eat-smart"
+                href="/#map"
                 className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-accent/30 text-[13px] font-bold text-accent hover:bg-accent/5 transition-colors"
               >
                 See All {EAT_SMART_CHAINS.length} Chains →

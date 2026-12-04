@@ -1,6 +1,7 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, Marker, Popup } from "react-leaflet";
+import { BaseTiles } from "@/components/map/BaseTiles";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ROUTES } from "@/lib/curatedRoutes";
@@ -32,10 +33,7 @@ export default function RoutesMapImpl() {
       scrollWheelZoom={false}
       zoomControl={true}
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-      />
+      <BaseTiles variant="light" />
       {ROUTES.map((r) => (
         <Marker key={r.name} position={[r.lat, r.lng]} icon={makeIcon(r.borough)}>
           <Popup>

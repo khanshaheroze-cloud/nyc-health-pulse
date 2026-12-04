@@ -10,7 +10,8 @@
 // the ones consolidated on Mapbox GL.
 
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
+import { MapContainer, GeoJSON } from "react-leaflet";
+import { BaseTiles } from "@/components/map/BaseTiles";
 import "leaflet/dist/leaflet.css";
 import type { Layer, PathOptions } from "leaflet";
 
@@ -170,10 +171,7 @@ export default function BoroughMapImpl({ height = 400 }: { height?: number }) {
           style={{ height: mapHeight, width: "100%", background: "#FAFAF7" }}
           className="rounded-lg"
         >
-          <TileLayer
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-          />
+          <BaseTiles variant="streets" />
           {geoJson && (
             <GeoJSON key={metric} data={geoJson} style={style} onEachFeature={onEachFeature} />
           )}

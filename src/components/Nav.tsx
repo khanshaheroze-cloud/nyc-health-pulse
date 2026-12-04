@@ -18,13 +18,13 @@ interface NavItem {
 // "42 health dashboards".
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Find Food" },
-  { href: "/eat-smart", label: "Eat Smart", dropdown: "eatout" },
+  { href: "/#map", label: "Eat Smart", dropdown: "eatout" },
   { href: "/guides", label: "Guides" },
   { href: "/health-data", label: "NYC Health Data", dropdown: "health" },
 ];
 
 const EATOUT_ITEMS = [
-  { href: "/eat-smart", label: "Eat Smart" },
+  { href: "/#map", label: "Eat Smart" },
   { href: "/restaurants", label: "Restaurant Guide" },
   { href: "/grocery", label: "Grocery Prices" },
   { href: "/food-safety", label: "Food Safety" },

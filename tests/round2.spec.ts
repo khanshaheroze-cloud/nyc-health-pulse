@@ -61,45 +61,64 @@ test.describe("homepage capture", () => {
   });
 });
 
-test.describe("eat-smart nearby", () => {
+test.describe("the one map (Dec 2026)", () => {
+  // Two venues share one address (food hall) + two singles. The map must group
+  // the shared address into one tappable pin, keep the card open across
+  // re-renders (the old /eat-smart map closed it and snapped back to the user),
+  // and hand off to the full menu.
+  const venue = (id: string, name: string, lat: number, lng: number, pick: string, protein: number) => ({
+    restaurantId: id, slug: "generic-" + id, restaurantName: name, cuisine: "American", priceRange: 1, priceTier: "$",
+    distance: 120, walkMinutes: 2, lat, lng, address: "89 E 42nd St, Manhattan", grade: "A", inspectedAt: "2026-05-01",
+    isGeneric: true, category: "American", locationCount: 1, otherLocations: [], orderingTip: "Ask for it grilled.",
+    topPicks: [{ id: id + "-0", name: pick, calories: 450, protein, carbs: 0, fat: 0, fiber: 0, pulseScore: 80, estPrice: 12 }],
+    bestDrink: null, openState: "open", hoursChip: { label: "Open now", tone: "open" }, source: "dohmh",
+  });
   test.beforeEach(async ({ page }) => {
-    await page.route("**/api/nearby-food**", (route) => route.fulfill({ json: NEARBY_FIXTURE }));
-    // Seed the shared location store so the map/list path runs without geolocation
-    await page.addInitScript((loc) => {
-      localStorage.setItem("pulsenyc:lastLocation", JSON.stringify({ ...loc, ts: Date.now() }));
-    }, LIC);
+    await page.route("**/api/smart-menu/near-me**", (route) => route.fulfill({ json: { restaurants: [
+      venue("a", "Hall Grill", 40.75270, -73.97720, "Grilled Chicken Plate", 42),
+      venue("b", "Hall Salads", 40.75271, -73.97721, "Chicken Cobb Salad", 38),
+      venue("c", "Corner Deli", 40.75400, -73.97500, "Turkey on Whole Wheat", 28),
+      venue("d", "Taco Spot", 40.75150, -73.97900, "Chicken Bowl", 32),
+    ], excluded: [] } }));
+    await page.addInitScript(() => {
+      localStorage.setItem("pulsenyc:lastLocation", JSON.stringify({ lat: 40.7527, lng: -73.9772, label: "Grand Central", source: "manual", ts: Date.now() }));
+    });
   });
 
-  test("NEARBY list renders (not error state) within 12s", async ({ page }) => {
+  test("/eat-smart redirects to the homepage map", async ({ page }) => {
     await page.goto("/eat-smart");
-    await expect(page.getByText("Nearby", { exact: true })).toBeVisible({ timeout: 12_000 });
-    await expect(page.getByText("Sweetgreen").first()).toBeVisible({ timeout: 3_000 });
-    await expect(page.getByText("Couldn't load restaurants")).toHaveCount(0);
+    await expect(page).toHaveURL(/localhost:3000\/(#map)?$/);
+    await expect(page.locator("#map")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("clicking a map pin opens a popup or highlights the matching card", async ({ page }) => {
-    await page.goto("/eat-smart");
-    await expect(page.getByText("Nearby", { exact: true })).toBeVisible({ timeout: 12_000 });
+  test("shared address = one pin; tap → list → venue card → full menu", async ({ page }) => {
+    await page.goto("/");
+    const pins = page.locator("#map .leaflet-marker-icon.leaflet-interactive");
+    await expect(pins).toHaveCount(3, { timeout: 15_000 }); // 4 venues, 3 addresses
+    const group = page.locator("#map .leaflet-marker-icon[title^=\"2 spots here\"]");
+    await group.dispatchEvent("click");
+    const card = page.locator("#map [role=dialog]");
+    await expect(card).toContainText("2 spots at this address");
+    await card.getByRole("button", { name: /Hall Salads/ }).click();
+    await expect(card).toContainText("Chicken Cobb Salad");
+    await expect(card.getByRole("button", { name: "Open in Maps ↗" })).toBeVisible();
+    await page.waitForTimeout(2000); // a snap-back / re-render close would happen here
+    await expect(card).toContainText("Hall Salads");
+    await card.getByRole("button", { name: "Full menu & picks" }).click();
+    // Full menu modal opens for the chosen venue — for ANY venue, not only
+    // chain/template matches (the old gate made this button a silent no-op)
+    await expect(page.locator("[aria-modal=true]")).toContainText("Hall Salads", { timeout: 10_000 });
+  });
 
-    // :not(:empty) skips the user-location dot (an empty div with no popup);
-    // restaurant pins are wrappers containing the icon circle + tail
-    const marker = page.locator(".mapboxgl-marker:not(:empty)").first();
-    try {
-      await marker.waitFor({ state: "visible", timeout: 15_000 });
-    } catch {
-      // Mapbox GL needs WebGL + a token — absent in some CI runners. The
-      // handler wiring itself is unit-visible in _EatSmartMapHeroImpl.
-      test.skip(true, "Mapbox markers unavailable in this environment (no WebGL/token)");
-      return;
-    }
-
-    // dispatchEvent instead of a positional click: fitBounds animates the map
-    // under the cursor, which makes coordinate-based clicks land on the canvas
-    await marker.dispatchEvent("click");
-    // Pin click opens the Mapbox popup AND highlights the matching card
-    // (selectedId adds ring-2 to the [data-spot-id] card)
-    const popup = page.locator(".mapboxgl-popup");
-    const highlighted = page.locator("[data-spot-id].ring-2");
-    await expect(popup.or(highlighted).first()).toBeVisible({ timeout: 5_000 });
+  test("selecting pins never re-zooms the map", async ({ page }) => {
+    await page.goto("/");
+    const pins = page.locator("#map .leaflet-marker-icon.leaflet-interactive");
+    await expect(pins).toHaveCount(3, { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const zoom = () => page.evaluate(() => document.querySelector("#map .leaflet-proxy")?.getAttribute("style")?.match(/scale\([^)]*\)/)?.[0]);
+    const before = await zoom();
+    for (let i = 0; i < 3; i++) { await pins.nth(i).dispatchEvent("click"); await page.waitForTimeout(400); }
+    expect(await zoom()).toBe(before);
+    await expect(page.locator("#map [role=dialog]")).toBeVisible();
   });
 });

@@ -37,7 +37,11 @@ export function SpotModal({ spot, onClose }: SpotModalProps) {
       ?? (spot.category ? GENERIC_TEMPLATES.find(t => t.category === spot.category) : undefined)
     : undefined;
 
-  const isOpen = !!(spot && (chain || template));
+  // Opens for ANY venue: picks come from the API's topPicks (single source of
+  // truth), chain/template only add copy. Dec 2026: gating on a chain or
+  // template match made "Full menu & picks" silently do nothing for venues
+  // whose slug matched no template.
+  const isOpen = !!spot;
 
   const stableClose = useCallback(() => onClose(), [onClose]);
 

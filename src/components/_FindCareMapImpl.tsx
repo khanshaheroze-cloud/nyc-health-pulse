@@ -1,6 +1,7 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, CircleMarker, useMap } from "react-leaflet";
+import { BaseTiles } from "@/components/map/BaseTiles";
 import L from "leaflet";
 import { useEffect } from "react";
 import "leaflet/dist/leaflet.css";
@@ -83,10 +84,7 @@ export function FindCareMapImpl({
         scrollWheelZoom={true}
         style={{ width: "100%", height: "100%" }}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        />
+        <BaseTiles variant="light" />
         <FitBounds facilities={facilities} userLat={userLat} userLng={userLng} />
 
         {/* User location marker */}

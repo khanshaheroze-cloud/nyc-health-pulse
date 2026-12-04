@@ -9,11 +9,12 @@ import { QuickFilterChips, type ChipId } from "./QuickFilterChips";
 import { MealTypeToggle } from "./MealTypeToggle";
 import { LiveResultsStrip, type ResultSpot, type SortKey } from "./LiveResultsStrip";
 import { SpotModal } from "./SpotModal";
+import type { MapPin } from "./LocalMap";
 import { AppWaitlistCapture } from "../AppWaitlistCapture";
 import { detectMealType, type MealCategory } from "@/lib/inferMealType";
 import { trackEvent } from "@/lib/analytics";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
-import { reverseGeocode } from "@/lib/geocode";
+import { reverseGeocode, forwardGeocode } from "@/lib/geocode";
 import { findNearestNeighborhoodDetail } from "@/lib/nearestNeighborhood";
 import {
   readLocation,
@@ -24,7 +25,10 @@ import {
 } from "@/lib/locationStore";
 import { PLACES_CONFIG } from "@/lib/placesConfig";
 
-const LocalMap = dynamic(() => import("./LocalMap").then(m => m.LocalMap), { ssr: false });
+const LocalMap = dynamic(() => import("./LocalMap").then(m => m.LocalMap), {
+  ssr: false,
+  loading: () => <div className="h-[408px] min-[1100px]:h-[508px] rounded-[18px] border border-[#E6E5DE] bg-[#F5F0EB] flex items-center justify-center text-[12px] text-[#6B716B]">Loading map…</div>,
+});
 
 const TIMES_SQUARE = { lat: 40.758, lng: -73.9855 };
 const MEAL_LS_KEY = "pulsenyc:mealType";
@@ -195,7 +199,6 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   const locationSourceRef = useRef<"default" | "gps" | "manual" | "ip">("default");
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [mapVisible, setMapVisible] = useState(false);
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [fetchError, setFetchError] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>("score");
@@ -274,10 +277,23 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   // Map shows the ranked picks PLUS any known-closed venues nearby, dimmed —
   // the prompt's "still on the map, dimmed, 'Closed · opens 7am'" — plus the
   // liveness-gated venues ("Permanently closed — report if wrong").
-  const mapSpots = useMemo(() => {
-    const closed = allSpots.filter(r => r.openState === "closed").slice(0, 6);
-    return [...spots, ...splurgeSpots, ...guidanceSpots, ...closed, ...excludedSpots.slice(0, 6)];
-  }, [spots, splurgeSpots, guidanceSpots, allSpots, excludedSpots]);
+  // Map pins (Dec 2026): ranked five numbered, then splurge / guidance, then a
+  // few dimmed closed or liveness-gated venues for context. Kept deliberately
+  // small (≤ ~14) — the map is for choosing, not browsing every license.
+  const mapPins = useMemo<MapPin[]>(() => {
+    const pins: MapPin[] = [];
+    const seen = new Set<string>();
+    const add = (spot: ResultSpot, kind: MapPin["kind"], rank?: number) => {
+      if (seen.has(spot.id)) return;
+      seen.add(spot.id);
+      pins.push({ spot, kind, rank });
+    };
+    spots.forEach((s, i) => add(s, "ranked", i + 1));
+    (activeChips.has("under-15") ? [] : splurgeSpots).forEach(s => add(s, "splurge"));
+    guidanceSpots.forEach(s => add(s, "guidance"));
+    [...allSpots.filter(r => r.openState === "closed"), ...excludedSpots].slice(0, 3).forEach(s => add(s, "closed"));
+    return pins;
+  }, [spots, splurgeSpots, guidanceSpots, allSpots, excludedSpots, activeChips]);
 
   // Hours coverage of the CURRENT result set — the "Open now" chip may only
   // show when coverage clears the bar (still never claims open for unknowns).
@@ -305,7 +321,11 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   }, [mealType, spots]);
 
   useEffect(() => {
-    const cached = readLocation();
+    // IP-derived locations are km-scale guesses: they used to drive results
+    // while the label still read "Times Square (default)" (Dec 2026). Only a
+    // location the user actually set (GPS or typed) may drive results.
+    const stored = readLocation();
+    const cached = stored && stored.source !== "ip" ? stored : null;
     if (cached) {
       // An IP-derived location is a guess, not a fact: use its coords to bias
       // results, but NEVER name the neighborhood in the badge (that read as
@@ -469,32 +489,35 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
       return;
     }
 
-    const isZip = /^\d{5}$/.test(query);
-    if (isZip) {
+    // Typed text without a picked suggestion: geocode it inside the five
+    // boroughs. (Dec 2026: this used to write TIMES SQUARE's coordinates under
+    // the typed label — "Astoria" showed Midtown results labeled Astoria.)
+    const commit = (lat: number, lng: number, label: string) => {
+      writeLocation({ lat, lng, label, source: "manual" });
+      setCoords({ lat, lng });
+      setLocationLabel(label);
+      setIsDefault(false);
+      setLocationStatus("success");
+      syncNeighborhood(lat, lng, "manual");
+    };
+    try {
+      const [hit] = await forwardGeocode(/^\d{5}$/.test(query) ? `${query} New York` : query);
+      if (hit) { commit(hit.lat, hit.lng, hit.shortLabel || query); return; }
+    } catch {}
+    if (/^\d{5}$/.test(query)) {
       try {
         const res = await fetch(
           `https://data.cityofnewyork.us/resource/43nn-pn8j.json?$select=avg(latitude) as lat,avg(longitude) as lng&$where=zipcode='${query}'&$limit=1`
         );
         const rows = await res.json();
         if (rows.length > 0 && rows[0].lat && rows[0].lng) {
-          const lat = parseFloat(rows[0].lat);
-          const lng = parseFloat(rows[0].lng);
-          writeLocation({ lat, lng, label: query, source: "manual" });
-          setCoords({ lat, lng });
-          setLocationLabel(query);
-          setIsDefault(false);
-          setLocationStatus("success");
-          syncNeighborhood(lat, lng, "manual");
+          commit(parseFloat(rows[0].lat), parseFloat(rows[0].lng), query);
           return;
         }
       } catch {}
     }
-
-    const label = query;
-    writeLocation({ ...TIMES_SQUARE, label, source: "manual" });
-    setLocationLabel(label);
-    setIsDefault(false);
-    setLocationStatus("success");
+    // Not found in NYC: say so — never silently substitute another place.
+    setLocationStatus("out_of_area");
   }, []);
 
   const handleChipToggle = useCallback((id: ChipId) => {
@@ -548,12 +571,12 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
               <>
                 {proofStats.chains} chains with full nutrition ·{" "}
                 {proofStats.licVerified > 0
-                  ? `${proofStats.licVerified} LIC menus verified in person`
-                  : `${proofStats.licCurated}-spot curated LIC guide`}{" "}
-                · {Math.floor((proofStats.rated ?? RATED_COUNT_FLOOR) / 1000).toLocaleString("en-US")},000+ NYC restaurants rated
+                  ? `${proofStats.licVerified} menus verified in person · `
+                  : "healthy picks for every kind of spot · "}
+                {Math.floor((proofStats.rated ?? RATED_COUNT_FLOOR) / 1000).toLocaleString("en-US")},000+ NYC restaurants rated
               </>
             ) : (
-              <>Chains with full nutrition · curated LIC guide · NYC restaurants rated from live DOHMH data</>
+              <>Chains with full nutrition · healthy picks for every kind of spot · NYC restaurants rated from live DOHMH data</>
             )}
           </p>
           {lowConfidenceHood && (
@@ -574,6 +597,19 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
             onToggle={handleChipToggle}
             showOpenNow={hoursCoveragePct >= PLACES_CONFIG.OPEN_NOW_CHIP_COVERAGE_PCT}
           />
+          {/* THE map (Dec 2026): directly above the list. Centers on the origin
+              that PRODUCED these results — never the live store value. */}
+          {resultsOrigin && !fetchError && (
+            <div className="max-w-[1100px] mx-auto px-4 sm:px-8 mt-4 mb-2">
+              <LocalMap
+                center={resultsOrigin}
+                pins={mapPins}
+                isDefault={isDefault}
+                onOpenDetails={handleSpotClick}
+              />
+            </div>
+          )}
+
           <LiveResultsStrip
             spots={spots}
             splurgeSpots={activeChips.has("under-15") ? [] : splurgeSpots}
@@ -600,27 +636,12 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
           {!loading && spots.length > 0 && (
             <div className="mt-10">
               <p className="text-center text-[15px] font-semibold text-[#1A1A1A] mb-3">
-                Take this with you — the app ships Q3 2026
+                Take this with you — get the app when it launches
               </p>
               <AppWaitlistCapture />
             </div>
           )}
 
-          {/* 3-block radius local map */}
-          {/* Map centers on the origin that PRODUCED these results — never the
-              live store value, which may already point somewhere newer */}
-          {!loading && spots.length > 0 && resultsOrigin && (
-            <div className="max-w-[1100px] mx-auto px-4 sm:px-8 mt-8 mb-8">
-              <LocalMap
-                center={resultsOrigin}
-                spots={mapSpots}
-                isDefault={isDefault}
-                onSpotClick={handleSpotClick}
-                onVisible={() => setMapVisible(true)}
-                visible={mapVisible}
-              />
-            </div>
-          )}
       </div>
 
       {spotSlug && (

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
+import { MapContainer, GeoJSON } from "react-leaflet";
+import { BaseTiles } from "@/components/map/BaseTiles";
 import "leaflet/dist/leaflet.css";
 import type { Layer, PathOptions } from "leaflet";
 import type { MapMetric } from "./NeighborhoodMap";
@@ -104,11 +105,7 @@ export default function NeighborhoodMapImpl({ metric, height }: Props) {
       scrollWheelZoom={false}
       zoomControl={true}
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-        attribution="© OpenStreetMap © CartoDB"
-        maxZoom={18}
-      />
+      <BaseTiles variant="streets" />
       <GeoJSON
         key={metric}
         data={geojson}

@@ -76,7 +76,7 @@ test.describe("sitemap", () => {
     expect(res.ok()).toBeTruthy();
     const xml = await res.text();
 
-    for (const must of ["https://pulsenyc.app/eat-smart", "https://pulsenyc.app/app", "https://pulsenyc.app/guides", "https://pulsenyc.app/restaurants/chipotle"]) {
+    for (const must of ["https://pulsenyc.app/app", "https://pulsenyc.app/guides", "https://pulsenyc.app/restaurants/chipotle"]) {
       expect(xml, `sitemap missing ${must}`).toContain(`<loc>${must}</loc>`);
     }
 

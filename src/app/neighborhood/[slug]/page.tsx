@@ -468,7 +468,7 @@ export default async function NeighborhoodPage({ params }: Props) {
 
       {/* Eat Smart cross-link */}
       <Link
-        href="/eat-smart"
+        href="/#map"
         className="flex items-center gap-3 rounded-3xl px-6 py-4 bg-hp-green/5 border border-hp-green/20 hover:bg-hp-green/10 transition-all group card-hover animate-fade-in-up stagger-6 mb-6"
       >
         <span className="text-xl">🥗</span>

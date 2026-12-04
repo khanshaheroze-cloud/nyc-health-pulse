@@ -157,7 +157,7 @@ export function RefuelNearby({ endLat, endLng, routeDistanceMi }: RefuelNearbyPr
           </span>
         </div>
         <Link
-          href="/eat-smart"
+          href="/#map"
           className="text-[11px] text-hp-green font-semibold hover:underline"
         >
           Full Guide →

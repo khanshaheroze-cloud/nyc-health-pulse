@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { forwardGeocode, type GeocodeSuggestion } from "@/lib/geocode";
 import { searchStations } from "@/lib/subwayStations";
 import type { LocationStatus } from "@/lib/locationStore";
@@ -23,7 +22,6 @@ const BOROUGH_PICKS: { label: string; lat: number; lng: number }[] = [
 ];
 
 export function WedgeSearch({ locationLabel, onRequestLocation, onManualLocation, locationStatus }: WedgeSearchProps) {
-  const router = useRouter();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [addressInput, setAddressInput] = useState("");
   const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
@@ -141,11 +139,31 @@ export function WedgeSearch({ locationLabel, onRequestLocation, onManualLocation
     } else if (e.key === "Enter" && selectedIdx >= 0) {
       e.preventDefault();
       selectSuggestion(suggestions[selectedIdx]);
+    } else if (e.key === "Enter" && addressInput.trim()) {
+      // Enter with no highlighted suggestion: take the top match if any,
+      // else geocode the typed text — never ignore it
+      e.preventDefault();
+      if (suggestions[0]) selectSuggestion(suggestions[0]);
+      else { setSuggestionsOpen(false); onManualLocation(addressInput.trim()); }
     }
   };
 
+  // "Find food": a typed address is searched (geocoded inside NYC); with a
+  // location already set, jump to the map; otherwise open the picker.
+  // (Dec 2026: this used to navigate away to the legacy /eat-smart map.)
   const handleSearch = () => {
-    router.push("/eat-smart");
+    const typed = addressInput.trim();
+    if (typed) {
+      setSuggestionsOpen(false);
+      onManualLocation(typed);
+      return;
+    }
+    if (locationLabel === "Set location") {
+      setPickerOpen(true);
+      setTimeout(() => inputRef.current?.focus(), 50);
+      return;
+    }
+    document.getElementById("map")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const locationError =

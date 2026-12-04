@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
 const ROUTES = [
   "/",
   "/air-quality",
-  "/eat-smart",
+
   "/building-health",
   "/nutrition-tracker",
   "/workouts",
