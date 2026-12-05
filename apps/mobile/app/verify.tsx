@@ -19,7 +19,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, typography } from "../theme/tokens";
-import { apiFetch } from "../lib/api";
+import { apiFetch, authHeaders } from "../lib/api";
 import { getUserLocation } from "../lib/location";
 import { supabase } from "../lib/supabase";
 
@@ -106,7 +106,7 @@ export default function VerifyScreen() {
     try {
       const res = await apiFetch<{ id: string; extractedCount: number; remote: boolean }>(
         "/api/verify-submission",
-        { method: "POST", body: JSON.stringify(payload) },
+        { method: "POST", headers: await authHeaders(), body: JSON.stringify(payload) },
         30_000, // photo upload + extraction needs more than the 12s default
       );
       setResult({ extractedCount: res.extractedCount, remote: res.remote });
@@ -244,7 +244,7 @@ export default function VerifyScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000000" },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: "space-between" },
+  overlay: { ...StyleSheet.absoluteFill, justifyContent: "space-between" },
   closeButton: {
     position: "absolute",
     top: 56,

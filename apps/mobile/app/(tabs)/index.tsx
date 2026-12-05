@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/tabs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Svg, { Circle } from "react-native-svg";
 import Animated, {
@@ -37,6 +37,7 @@ import { useTimeTheme } from "../../lib/theme/useTimeTheme";
 import { getLocationDebug, getUserLocation, NYC_DEFAULT } from "../../lib/location";
 import { apiFetch } from "../../lib/api";
 import { DebugOverlay } from "../../components/DebugOverlay";
+import { WORKOUTS_ENABLED } from "../../lib/features";
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -385,7 +386,9 @@ export default function HealthTab() {
       />
       </Animated.View>
 
-      {/* ── 3. TODAY'S WORKOUT ── */}
+      {/* ── 3. TODAY'S WORKOUT (hidden for v1, see lib/features) ── */}
+      {WORKOUTS_ENABLED && (
+      <>
       <Animated.View entering={FadeInUp.delay(400).duration(500)}>
       <SectionLabel icon="🏋️">WORKOUT</SectionLabel>
       {workout ? (
@@ -420,6 +423,8 @@ export default function HealthTab() {
         </Card>
       )}
       </Animated.View>
+      </>
+      )}
 
       {/* ── 4. TODAY'S NUTRITION ── */}
       <Animated.View entering={FadeInUp.delay(500).duration(500)}>

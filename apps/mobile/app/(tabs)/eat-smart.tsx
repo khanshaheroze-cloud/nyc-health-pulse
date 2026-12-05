@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/tabs";
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, typography } from "../../theme/tokens";
 import { IconCamera, IconFileText } from "../../components/ui/Icons";
@@ -30,7 +30,7 @@ import { sectionResults, hasPlacesData, SORT_OPTIONS, type FilterChip, type Sort
 import { detectMealParam, mealLabel, MEAL_OPTIONS } from "../../lib/daypart";
 import { readRemainingMacros, type RemainingMacros } from "../../lib/fitsYourDay";
 import { resetLocationCache } from "../../lib/location";
-import { appendLogEntry } from "../../lib/foodLog";
+import { appendLogEntry, pickMacros } from "../../lib/foodLog";
 import { detectLogSlot } from "../../lib/daypart";
 import type { ApiRestaurant, MealParam } from "../../lib/types";
 
@@ -100,8 +100,7 @@ export default function EatSmartScreen() {
       name: `${venue.restaurantName} — ${pick.name}`,
       calories: pick.calories,
       protein: pick.protein,
-      carbs: pick.carbs ?? 0,
-      fat: pick.fat ?? 0,
+      ...pickMacros(pick),
       mealSlot: detectLogSlot(),
       source: "venue-pick",
       restaurantId: venue.restaurantId,

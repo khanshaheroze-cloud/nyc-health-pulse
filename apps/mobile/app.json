@@ -8,25 +8,47 @@
     "scheme": "pulsenyc",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#f8fafb"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.pulsenyc.mobile",
-      "infoPlist": {
-        "NSCameraUsageDescription": "Scan barcodes and read restaurant menus to log food instantly.",
-        "NSLocationWhenInUseUsageDescription": "Show healthy food options near your current location.",
-        "NSHealthShareUsageDescription": "Read your workouts so your macro budget adjusts with your training. We never write to your health data."
-      },
-      "entitlements": {
-        "com.apple.developer.healthkit": true,
-        "com.apple.developer.healthkit.access": []
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan barcodes and read restaurant menus to log food instantly.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Show healthy food options near your current location. We never track you in the background.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#2F8F4D"
+        }
+      ],
       [
         "expo-build-properties",
         {
@@ -35,12 +57,20 @@
           }
         }
       ],
-      "expo-font"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAFAF7"
+        }
+      ]
     ],
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#f8fafb"
+        "backgroundColor": "#2F8F4D"
       },
       "package": "app.pulsenyc.mobile",
       "permissions": [

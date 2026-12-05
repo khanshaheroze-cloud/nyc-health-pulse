@@ -1,8 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getRequestUser } from "@/lib/api/requestUser";
+import { rateLimit, type RateLimitRule } from "@/lib/api/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
+
+// Each call is a paid Claude vision request, so it requires a signed-in user
+// and is capped per user. Real use is a handful of menu scans per meal.
+const RATE_LIMITS: RateLimitRule[] = [
+  { name: "menu-parse:10m", windowSeconds: 10 * 60, max: 5 },
+  { name: "menu-parse:day", windowSeconds: 24 * 60 * 60, max: 30 },
+];
+
+// Base64 is ~4/3 the raw size; this keeps images under Claude's 5 MB limit.
+const MAX_IMAGE_BASE64_CHARS = 6_500_000;
 
 const SYSTEM_PROMPT = `You are a nutrition expert analyzing a restaurant menu photo. Extract individual menu items and estimate their macronutrients.
 
@@ -17,10 +29,26 @@ Rules:
 - If the image is not a menu, return {"items":[],"error":"Not a menu"}`;
 
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) {
+    return NextResponse.json(
+      { error: "Sign in to scan menus", items: [] },
+      { status: 401 },
+    );
+  }
+
   if (!ANTHROPIC_API_KEY) {
     return NextResponse.json(
       { error: "ANTHROPIC_API_KEY not configured", items: [] },
       { status: 503 },
+    );
+  }
+
+  const limit = await rateLimit(user.id, RATE_LIMITS);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many menu scans. Try again later.", items: [] },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
     );
   }
 
@@ -30,6 +58,9 @@ export async function POST(req: NextRequest) {
 
     if (!image || typeof image !== "string") {
       return NextResponse.json({ error: "base64 image required", items: [] }, { status: 400 });
+    }
+    if (image.length > MAX_IMAGE_BASE64_CHARS) {
+      return NextResponse.json({ error: "Image too large", items: [] }, { status: 413 });
     }
 
     const mediaType = image.startsWith("/9j/") ? "image/jpeg" : "image/png";

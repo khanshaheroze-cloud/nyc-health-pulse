@@ -6,7 +6,7 @@
  * Failures stay queued; pendingCounts() powers the visible pending state.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { apiFetch } from "./api";
+import { apiFetch, authHeaders } from "./api";
 import { flushQueue, getQueue } from "./offlineQueue";
 
 const VERIFY_PENDING_KEY = "pulse-verify-pending";
@@ -25,7 +25,11 @@ export async function flushAllQueues(): Promise<void> {
         const still: Record<string, unknown>[] = [];
         for (const payload of queue) {
           try {
-            await apiFetch("/api/verify-submission", { method: "POST", body: JSON.stringify(payload) }, 30_000);
+            await apiFetch(
+              "/api/verify-submission",
+              { method: "POST", headers: await authHeaders(), body: JSON.stringify(payload) },
+              30_000,
+            );
           } catch {
             still.push(payload);
           }

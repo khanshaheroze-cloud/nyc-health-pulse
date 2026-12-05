@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -12,10 +12,9 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { colors, radius, fonts } from "../theme/tokens";
+import { supabase } from "../lib/supabase";
 import {
   IconActivity,
-  IconSmartphone,
-  IconGlobe,
   IconMail,
   IconArrowRight,
 } from "../components/ui/Icons";
@@ -37,6 +36,14 @@ export default function OnboardingScreen() {
   >(null);
 
   const handleSkipAuth = () => setStep("setup");
+
+  // Signing in with email from the welcome step moves straight on to setup.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (session) setStep("setup");
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   const handleComplete = async () => {
     if (name.trim()) {
@@ -62,31 +69,13 @@ export default function OnboardingScreen() {
 
         <Text style={styles.appName}>Pulse NYC</Text>
         <Text style={styles.tagline}>
-          Your pocket health companion{"\n"}for New York City
+          Cheap, high-protein meals{"\n"}within a walk of you in NYC
         </Text>
 
         <View style={styles.authButtons}>
           <TouchableOpacity
             style={styles.authBtn}
-            onPress={handleSkipAuth}
-            activeOpacity={0.7}
-          >
-            <IconSmartphone size={18} color={colors.textPrimary} />
-            <Text style={styles.authBtnLabel}>Continue with Apple</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.authBtn}
-            onPress={handleSkipAuth}
-            activeOpacity={0.7}
-          >
-            <IconGlobe size={18} color={colors.textPrimary} />
-            <Text style={styles.authBtnLabel}>Continue with Google</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.authBtn}
-            onPress={handleSkipAuth}
+            onPress={() => router.push("/signin")}
             activeOpacity={0.7}
           >
             <IconMail size={18} color={colors.textPrimary} />
