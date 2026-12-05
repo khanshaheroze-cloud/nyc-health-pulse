@@ -100,7 +100,7 @@ export function ParticleField({ band, color, count }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   particle: {
     position: "absolute",

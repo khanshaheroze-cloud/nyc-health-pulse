@@ -11,11 +11,13 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Linking,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { supabase } from "../../lib/supabase";
+import { supabase, deleteAccount } from "../../lib/supabase";
+import { WORKOUTS_ENABLED } from "../../lib/features";
 import { colors, radius, fonts } from "../../theme/tokens";
 import { Card } from "../../components/ui/Card";
 import { SectionLabel } from "../../components/ui/SectionLabel";
@@ -25,12 +27,12 @@ import {
   IconMapPin,
   IconDumbbell,
   IconBell,
-  IconLink,
   IconHelpCircle,
   IconMessageSquare,
   IconLogIn,
   IconLogOut,
   IconChevronRight,
+  IconTrash,
 } from "../../components/ui/Icons";
 import type { User } from "@supabase/supabase-js";
 
@@ -65,14 +67,14 @@ interface MenuRow {
   label: string;
   isSignOut?: boolean;
   isSignIn?: boolean;
+  isDelete?: boolean;
 }
 
 const SETTINGS_ROWS: MenuRow[] = [
   { IconComp: IconTarget, label: "Goals & Targets" },
   { IconComp: IconMapPin, label: "Neighborhood" },
-  { IconComp: IconDumbbell, label: "Workout Plan" },
+  ...(WORKOUTS_ENABLED ? [{ IconComp: IconDumbbell, label: "Workout Plan" }] : []),
   { IconComp: IconBell, label: "Notifications" },
-  { IconComp: IconLink, label: "Connected Apps" },
 ];
 
 const SUPPORT_AUTH: MenuRow[] = [
@@ -80,6 +82,7 @@ const SUPPORT_AUTH: MenuRow[] = [
   { IconComp: IconMessageSquare, label: "Send Feedback" },
   { IconComp: IconHelpCircle, label: "Privacy" },
   { IconComp: IconLogOut, label: "Sign Out", isSignOut: true },
+  { IconComp: IconTrash, label: "Delete Account", isSignOut: true, isDelete: true },
 ];
 
 const SUPPORT_GUEST: MenuRow[] = [
@@ -277,6 +280,31 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete Account",
+      "This permanently deletes your PulseNYC account and your synced food logs and goals. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteAccount();
+              await AsyncStorage.multiRemove([KEY_NAME, KEY_NEIGHBORHOOD, KEY_HEIGHT, KEY_WEIGHT, KEY_NUTRITION]);
+              setUser(null);
+              setName(null);
+              Alert.alert("Account deleted", "Your account and synced data have been removed.");
+            } catch (e) {
+              Alert.alert("Couldn't delete account", e instanceof Error ? e.message : "Please try again.");
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const displayName = user ? name ?? "User" : name ?? "Guest";
   const avatarLetter = displayName.charAt(0).toUpperCase() || "?";
   const locationText = neighborhood
@@ -288,23 +316,23 @@ export default function ProfileScreen() {
     "Goals & Targets": `${calGoal} cal · ${goalProtein ?? "150"}g protein`,
     "Neighborhood": neighborhood ? neighborhood.name : "Not set",
     "Workout Plan": "No plan set",
-    "Notifications": "On",
-    "Connected Apps": "0 connected",
+    "Notifications": "Manage in Settings",
   };
 
   const renderMenuRow = (item: MenuRow, index: number, total: number) => {
     const isLast = index === total - 1;
     const onPress = () => {
-      if (item.isSignOut) handleSignOut();
+      if (item.isDelete) handleDeleteAccount();
+      else if (item.isSignOut) handleSignOut();
       else if (item.isSignIn) router.push("/signin");
       else if (item.label === "Goals & Targets") openModal("goals");
       else if (item.label === "Neighborhood") openModal("neighborhood");
       else if (item.label === "Privacy") router.push("/privacy" as never);
       else if (item.label === "Workout Plan") openModal("workout");
-      else if (item.label === "Notifications")
-        Alert.alert("Coming Soon", "Push notifications coming soon!");
-      else if (item.label === "Connected Apps")
-        Alert.alert("Coming Soon", "Health Connect integration coming soon!");
+      else if (item.label === "Notifications") Linking.openSettings();
+      else if (item.label === "Help & FAQ") Linking.openURL("https://pulsenyc.app/methodology");
+      else if (item.label === "Send Feedback")
+        Linking.openURL("mailto:contact@pulsenyc.app?subject=Pulse%20NYC%20app%20feedback");
     };
 
     const iconColor = item.isSignOut ? colors.alert : colors.textSecondary;
@@ -659,7 +687,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   avatarGradient: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "#6B9E7A",
     opacity: 0.5,
   },
@@ -749,7 +777,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalContent: {

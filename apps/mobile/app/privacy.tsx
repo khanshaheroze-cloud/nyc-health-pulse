@@ -16,7 +16,11 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Verification photos",
-    body: "When you verify a spot, your menu photo, the capture time, and your distance from the venue are uploaded for human review. Photos live in a private bucket and are used only to verify venue data. Anonymous submissions are credited as \"a local\".",
+    body: "When you verify a spot, your menu photo, the capture time, and your distance from the venue are uploaded for human review. Menu photos are read by an AI model (Anthropic's Claude) to pull out items and nutrition. Photos live in a private bucket and are used only to verify venue data. Anonymous submissions are credited as \"a local\".",
+  },
+  {
+    title: "Deleting your account",
+    body: "Profile → Delete Account permanently removes your account, synced food log, profile and push tokens, and takes your name off any photos you submitted. Data kept only on this phone goes away when you delete the app.",
   },
   {
     title: "Analytics",

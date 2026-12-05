@@ -19,6 +19,10 @@ export interface LogEntry {
   carbs: number;
   fat: number;
   fiber?: number;
+  /** Carbs/fat weren't published for this item (cuisine-template picks only
+   *  carry calories + protein). Stored as 0 so totals still add up, but shown
+   *  as "not listed" instead of a misleading "0g". */
+  macrosUnknown?: boolean;
   mealSlot: LogSlot;
   /** Where the entry came from — venue pick, barcode scan, menu photo, manual. */
   source?: "venue-pick" | "scan" | "ocr" | "manual";
@@ -77,6 +81,31 @@ export async function appendLogEntry(entry: Omit<LogEntry, "id" | "mealSlot" | "
     await enqueue("nutrition_log", full);
   } catch {}
   return full;
+}
+
+/** Macro fields for logging a venue pick. Template picks come from the API
+ *  with carbs, fat and fiber all 0 while calories are not, which means
+ *  "unknown", not "zero". */
+export function pickMacros(pick: { calories: number; carbs?: number | null; fat?: number | null; fiber?: number | null }): {
+  carbs: number;
+  fat: number;
+  fiber: number;
+  macrosUnknown?: boolean;
+} {
+  const carbs = pick.carbs ?? 0;
+  const fat = pick.fat ?? 0;
+  const fiber = pick.fiber ?? 0;
+  if (pick.calories > 0 && carbs === 0 && fat === 0) {
+    return { carbs: 0, fat: 0, fiber, macrosUnknown: true };
+  }
+  return { carbs, fat, fiber };
+}
+
+/** "30g P · 40g C · 12g F", or "30g P · carbs & fat not listed". */
+export function macroLine(e: Pick<LogEntry, "protein" | "carbs" | "fat" | "macrosUnknown">): string {
+  return e.macrosUnknown
+    ? `${e.protein}g P · carbs & fat not listed`
+    : `${e.protein}g P · ${e.carbs}g C · ${e.fat}g F`;
 }
 
 export function totals(entries: LogEntry[]): { calories: number; protein: number; carbs: number; fat: number } {

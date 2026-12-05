@@ -10,6 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius } from "../theme/tokens";
+import { WORKOUTS_ENABLED } from "../lib/features";
 
 /* ── Ring config ────────────────────────────────────────── */
 
@@ -78,6 +79,9 @@ const RINGS = [
   { key: "routes", label: "Routes", r: 28, color: "#4FC3F7", track: "rgba(79,195,247,0.15)" },
 ] as const;
 
+/** v1 ships without workout/route tracking, so only the Eat ring shows. */
+const ACTIVE_RINGS = WORKOUTS_ENABLED ? RINGS.length : 1;
+
 /* ── Microcopy helper ───────────────────────────────────── */
 
 function getDefaultMicrocopy(
@@ -91,14 +95,14 @@ function getDefaultMicrocopy(
   const eatPct = calorieGoal > 0 ? calories / calorieGoal : 0;
   const movePct = workoutMin / 30;
   const routePct = outdoorGoal > 0 ? outdoorMin / outdoorGoal : 0;
-  const allAbove80 = eatPct > 0.8 && movePct > 0.8 && routePct > 0.8;
+  const allAbove80 = WORKOUTS_ENABLED ? eatPct > 0.8 && movePct > 0.8 && routePct > 0.8 : eatPct > 0.8;
 
   if (hour >= 5 && hour < 10 && calories === 0) return "Good morning. What's for breakfast?";
   if (hour >= 10 && hour < 14 && eatPct < 0.3) return "Lunch window open. Log your meal.";
-  if (hour >= 14 && hour < 18 && workoutMin === 0) return "Afternoon push — move ring waiting.";
-  if (hour >= 18 && hour < 22 && allAbove80) return "Strong day. Close those rings.";
+  if (WORKOUTS_ENABLED && hour >= 14 && hour < 18 && workoutMin === 0) return "Afternoon push — move ring waiting.";
+  if (hour >= 18 && hour < 22 && allAbove80) return WORKOUTS_ENABLED ? "Strong day. Close those rings." : "Strong day. You're nearly there.";
   if (hour >= 18 && hour < 22) return "Evening wind-down. Log dinner.";
-  if (hour >= 22 || hour < 5) return "Rest well. Rings reset at midnight.";
+  if (hour >= 22 || hour < 5) return WORKOUTS_ENABLED ? "Rest well. Rings reset at midnight." : "Rest well. Your day resets at midnight.";
   return "Keep going — you're building momentum.";
 }
 
@@ -133,7 +137,7 @@ export function CommitmentRings({
     calorieGoal > 0 ? Math.min(calories / calorieGoal, 1) : 0,
     workoutGoal > 0 ? Math.min(workoutMin / workoutGoal, 1) : 0,
     outdoorGoal > 0 ? Math.min(outdoorMin / outdoorGoal, 1) : 0,
-  ];
+  ].slice(0, ACTIVE_RINGS);
 
   const [animated, setAnimated] = useState([0, 0, 0]);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -175,7 +179,7 @@ export function CommitmentRings({
     { color: RINGS[0].color, label: "Eat", value: `${calories}/${calorieGoal} cal` },
     { color: RINGS[1].color, label: "Move", value: `${workoutMin}/${workoutGoal} min` },
     { color: RINGS[2].color, label: "Routes", value: `${outdoorMin}/${outdoorGoal} min` },
-  ];
+  ].slice(0, ACTIVE_RINGS);
 
   return (
     <View style={styles.card}>
@@ -184,7 +188,7 @@ export function CommitmentRings({
         <Animated.View style={[styles.ringContainer, ringAnimStyle]}>
           <ConfettiBurst trigger={showConfetti} />
           <Svg width={RING_SIZE} height={RING_SIZE}>
-            {RINGS.map((ring, i) => {
+            {RINGS.slice(0, ACTIVE_RINGS).map((ring, i) => {
               const circumference = 2 * Math.PI * ring.r;
               const offset = circumference * (1 - animated[i]);
 
