@@ -32,9 +32,9 @@ jobs:
 
       # Public-data responses (NYC Open Data, CDC, Census, AirNow...) are cached
       # across runs so feed outages don't fail unrelated PRs and every page in
-      # a run sees the same data. See tests/ci/fetch-cache.cjs. The key rotates
-      # weekly: the first run of a week refreshes from live feeds (falling back
-      # to last week's copy on failure), later runs replay the cache.
+      # a run sees the same data. See tests/ci/fetch-cache.cjs. The first run
+      # of a week refreshes from live feeds (falling back to last week's copy on
+      # failure); later runs replay this week's cache and add anything new.
       - name: Fetch-cache week
         id: fetch-cache-week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
@@ -44,13 +44,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ci-fetch-cache
-          key: fetch-cache-${{ steps.fetch-cache-week.outputs.week }}
-          restore-keys: fetch-cache-
+          # Every run saves under a unique key, so successes accumulate through
+          # the week; restore takes the newest save from this week, else the
+          # newest from any earlier week.
+          key: fetch-cache-${{ steps.fetch-cache-week.outputs.week }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fetch-cache-${{ steps.fetch-cache-week.outputs.week }}-
+            fetch-cache-
 
       - name: Enable fetch cache
         run: |
           echo "FETCH_CACHE_DIR=${{ github.workspace }}/.ci-fetch-cache" >> "$GITHUB_ENV"
-          echo "FETCH_CACHE_MODE=${{ steps.fetch-cache.outputs.cache-hit == 'true' && 'replay' || 'refresh' }}" >> "$GITHUB_ENV"
+          # This week's cache: replay it. Older or none: refresh from live feeds.
+          echo "FETCH_CACHE_MODE=${{ startsWith(steps.fetch-cache.outputs.cache-matched-key, format('fetch-cache-{0}-', steps.fetch-cache-week.outputs.week)) && 'replay' || 'refresh' }}" >> "$GITHUB_ENV"
           echo "cache entries restored: $(ls .ci-fetch-cache 2>/dev/null | wc -l)"
 
       - name: Type check
@@ -76,11 +82,11 @@ jobs:
           NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci/fetch-cache.cjs
 
       - name: Save public-data fetch cache
-        if: always() && steps.fetch-cache.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: .ci-fetch-cache
-          key: fetch-cache-${{ steps.fetch-cache-week.outputs.week }}
+          key: fetch-cache-${{ steps.fetch-cache-week.outputs.week }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
