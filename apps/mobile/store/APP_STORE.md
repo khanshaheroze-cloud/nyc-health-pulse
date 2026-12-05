@@ -14,7 +14,7 @@ Draft copy and answers for App Store Connect. Items marked **[you]** need a deci
 | Age rating | 4+ (answer "None" to every content question) |
 | Price | Free |
 | Privacy policy URL | https://pulsenyc.app/privacy |
-| Support URL | https://pulsenyc.app **[you]**: Apple wants a page with a way to contact you. The footer or /privacy contact email may be enough; a /support page is safer. |
+| Support URL | https://pulsenyc.app/methodology **[you]**: Apple wants a page with a way to contact you. The app's Send Feedback uses contact@pulsenyc.app; make sure that inbox works, and consider a short /support page. |
 | Copyright | 2026 Pulse NYC **[you]**: use your legal name or LLC |
 
 ## Promotional text (170)
@@ -105,7 +105,7 @@ Handled in `app.json` (`ios.config.usesNonExemptEncryption: false`): the app use
 
 - [ ] App record created in App Store Connect; `ascAppId` and `appleTeamId` filled in `eas.json`
 - [ ] `SUPABASE_SERVICE_ROLE_KEY` set in Vercel production, and the web change from PR 2 deployed (Delete Account and the new privacy page depend on it)
-- [ ] `privacy@pulsenyc.app` actually receives mail
+- [ ] `privacy@pulsenyc.app` and `contact@pulsenyc.app` actually receive mail
 - [ ] `eas build -p ios --profile production`, then `eas submit -p ios`
 - [ ] TestFlight pass on a real iPhone: onboarding, Eat Smart, log, scan, verify, sign up, delete account
-- [ ] Decide on the "Start Workout" / "Log Workout" buttons, which still show "coming soon"
+- [x] Workout UI hidden for v1 (`lib/features.ts`)

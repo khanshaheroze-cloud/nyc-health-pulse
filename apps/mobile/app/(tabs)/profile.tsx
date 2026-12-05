@@ -330,6 +330,9 @@ export default function ProfileScreen() {
       else if (item.label === "Privacy") router.push("/privacy" as never);
       else if (item.label === "Workout Plan") openModal("workout");
       else if (item.label === "Notifications") Linking.openSettings();
+      else if (item.label === "Help & FAQ") Linking.openURL("https://pulsenyc.app/methodology");
+      else if (item.label === "Send Feedback")
+        Linking.openURL("mailto:contact@pulsenyc.app?subject=Pulse%20NYC%20app%20feedback");
     };
 
     const iconColor = item.isSignOut ? colors.alert : colors.textSecondary;
