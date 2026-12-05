@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { AppWaitlistCapture } from "@/components/AppWaitlistCapture";
 
 export const metadata: Metadata = {
-  title: "NYC Pulse Smart Eats — Coming Q3 2026",
+  title: "NYC Pulse Smart Eats — Coming Soon to iPhone",
   description: "Sign up for the NYC Pulse Smart Eats app waitlist. Healthy food near you, right now.",
   alternates: { canonical: "/app" },
   openGraph: {
-    title: "NYC Pulse Smart Eats — Coming Q3 2026",
+    title: "NYC Pulse Smart Eats — Coming Soon to iPhone",
     description: "Sign up for the NYC Pulse Smart Eats app waitlist. Healthy food near you, right now.",
     url: "/app",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NYC Pulse Smart Eats — Coming Q3 2026",
+    title: "NYC Pulse Smart Eats — Coming Soon to iPhone",
     description: "Sign up for the NYC Pulse Smart Eats app waitlist. Healthy food near you, right now.",
   },
 };
@@ -21,7 +21,7 @@ export default function AppPage() {
   return (
     <div className="max-w-xl mx-auto py-16 px-4 text-center">
       <h1 className="font-display text-[clamp(28px,5vw,40px)] text-text leading-tight mb-6">
-        NYC Pulse Smart Eats — coming Q3 2026
+        NYC Pulse Smart Eats — coming soon to iPhone
       </h1>
       <p className="text-dim text-[15px] mb-10 max-w-md mx-auto">
         The fastest way to find healthy food near you in NYC. Sign up to get early access.

@@ -110,7 +110,7 @@ export function AppWaitlistCapture() {
       )}
 
       <p className="text-center text-[11px] text-[#6B716B] mt-3">
-        No spam &middot; No account &middot; ETA: Q3 2026
+        No spam &middot; No account &middot; iPhone app coming soon
       </p>
     </div>
   );
