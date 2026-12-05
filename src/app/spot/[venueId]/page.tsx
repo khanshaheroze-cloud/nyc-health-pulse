@@ -9,6 +9,7 @@ import { getVenueByCamis } from "@/lib/verifiedVenues";
 import { latestGradedInspection } from "@/lib/inspection";
 import { getPlacesProvider } from "@/lib/places";
 import { computeLiveness, livenessLabel } from "@/lib/liveness";
+import { serviceClient } from "@/lib/supabase/service";
 
 // Shareable per-venue page for REAL DOHMH venues, keyed by CAMIS (not template
 // id). ISR on-demand: nothing is prebuilt, but each requested CAMIS is cached.
@@ -36,8 +37,48 @@ interface DohmhVenue {
   notYetGraded: boolean;
 }
 
+/**
+ * Venue by CAMIS. `null` means the venue genuinely doesn't exist (→ 404).
+ * A lookup FAILURE throws instead: a Socrata 503 used to become notFound(),
+ * so shareable /spot pages answered 404 during every outage — telling search
+ * engines to drop them. Throwing lets ISR keep serving the last good render.
+ */
 async function fetchVenue(camis: string): Promise<DohmhVenue | null> {
   if (!/^\d{5,9}$/.test(camis)) return null;
+  return (await fetchVenueFromMirror(camis)) ?? (await fetchVenueFromSocrata(camis));
+}
+
+// Nightly Supabase mirror (supabase/migrations/20261204_dohmh_venues.sql):
+// one row per venue with its latest grade. A miss (or no Supabase) falls
+// through to Socrata, which also covers venues the mirror skips (no coords).
+async function fetchVenueFromMirror(camis: string): Promise<DohmhVenue | null> {
+  const sb = serviceClient();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from("dohmh_venues")
+      .select("camis,dba,cuisine,boro,building,street,lat,lng,grade,grade_date,last_inspection")
+      .eq("camis", camis)
+      .maybeSingle();
+    if (error || !data) return null;
+    const grade = data.grade && String(data.grade).trim() ? String(data.grade) : null;
+    return {
+      camis: data.camis,
+      dba: data.dba || "",
+      cuisine: data.cuisine || "",
+      grade,
+      address: [data.building, data.street, data.boro].filter(Boolean).join(" "),
+      lat: typeof data.lat === "number" ? data.lat : null,
+      lng: typeof data.lng === "number" ? data.lng : null,
+      inspectedAt: (grade ? data.grade_date : null) ?? data.last_inspection ?? null,
+      notYetGraded: !grade && !!data.last_inspection,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchVenueFromSocrata(camis: string): Promise<DohmhVenue | null> {
   // One row per inspection: fetch recent rows and pick the most recent GRADED
   // one (July 5 audit: limit=1 could land on an ungraded/older cycle row).
   const params = new URLSearchParams({
@@ -52,7 +93,7 @@ async function fetchVenue(camis: string): Promise<DohmhVenue | null> {
       headers: token ? { "X-App-Token": token } : undefined,
       next: { revalidate: 86400 },
     });
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`DOHMH lookup failed for ${camis}: HTTP ${res.status}`);
     const rows = (await res.json()) as Record<string, string>[];
     const r = rows[0];
     if (!r) return null;
@@ -68,8 +109,8 @@ async function fetchVenue(camis: string): Promise<DohmhVenue | null> {
       inspectedAt: latest.inspectedAt,
       notYetGraded: latest.notYetGraded,
     };
-  } catch {
-    return null;
+  } catch (err) {
+    throw err instanceof Error ? err : new Error(`DOHMH lookup failed for ${camis}`);
   }
 }
 
