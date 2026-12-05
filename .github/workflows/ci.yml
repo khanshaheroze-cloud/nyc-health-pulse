@@ -51,14 +51,17 @@ jobs:
         run: |
           echo "FETCH_CACHE_DIR=${{ github.workspace }}/.ci-fetch-cache" >> "$GITHUB_ENV"
           echo "FETCH_CACHE_MODE=${{ steps.fetch-cache.outputs.cache-hit == 'true' && 'replay' || 'refresh' }}" >> "$GITHUB_ENV"
-          echo "NODE_OPTIONS=--require ${{ github.workspace }}/tests/ci/fetch-cache.cjs" >> "$GITHUB_ENV"
           echo "cache entries restored: $(ls .ci-fetch-cache 2>/dev/null | wc -l)"
 
       - name: Type check
         run: pnpm exec tsc --noEmit
 
+      # NODE_OPTIONS can't go through $GITHUB_ENV (Actions blocks it), so the
+      # fetch-cache preload is set per step on the two that run Next.
       - name: Build
         run: pnpm run build
+        env:
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci/fetch-cache.cjs
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install chromium --with-deps
@@ -70,6 +73,7 @@ jobs:
         run: pnpm exec playwright test --project=chromium --project=mobile
         env:
           CI: "true"
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci/fetch-cache.cjs
 
       - name: Save public-data fetch cache
         if: always() && steps.fetch-cache.outputs.cache-hit != 'true'
