@@ -7,7 +7,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04 (Nov 2026) and Playwright's
+    # `install --with-deps` refuses to install Chromium there. Revisit once
+    # @playwright/test lists ubuntu26.04 as supported.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       # Public token only used client-side; tests degrade gracefully without it
