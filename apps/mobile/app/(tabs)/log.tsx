@@ -22,6 +22,8 @@ import { Card } from "../../components/ui/Card";
 import { MacroBar } from "../../components/ui/MacroBar";
 import { ButtonPrimary } from "../../components/ui/ButtonPrimary";
 import { ButtonOutline } from "../../components/ui/ButtonOutline";
+import { macroLine } from "../../lib/foodLog";
+import { WORKOUTS_ENABLED } from "../../lib/features";
 
 /* ------------------------------------------------------------------ */
 /*  Types & helpers                                                    */
@@ -34,6 +36,7 @@ interface LogEntry {
   protein: number;
   carbs: number;
   fat: number;
+  macrosUnknown?: boolean;
   mealSlot: "breakfast" | "lunch" | "dinner" | "snack";
 }
 
@@ -405,7 +408,9 @@ export default function LogScreen() {
     </ScrollView>
     <View style={{position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingBottom: 100, paddingTop: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.borderLight}}>
       <ButtonPrimary label="+ Log Food" onPress={openFoodModal} />
-      <ButtonOutline label="+ Log Workout" onPress={() => Alert.alert("Coming Soon", "Workout logging coming soon!")} style={{ marginTop: 8 }} />
+      {WORKOUTS_ENABLED && (
+        <ButtonOutline label="+ Log Workout" onPress={() => Alert.alert("Coming Soon", "Workout logging coming soon!")} style={{ marginTop: 8 }} />
+      )}
     </View>
     </View>
   );
@@ -439,7 +444,7 @@ function MealCard({ entries, slot }: { entries: LogEntry[]; slot?: string }) {
             <Text style={s.entryCal}>{entry.calories}</Text>
           </View>
           <Text style={s.entryMacros}>
-            {entry.protein}g P · {entry.carbs}g C · {entry.fat}g F
+            {macroLine(entry)}
           </Text>
         </View>
       ))}

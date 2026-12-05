@@ -23,7 +23,7 @@ import { colors, fonts, radius, scoreTone, tabularNums, typography } from "../..
 import { Chip } from "../ui/Chip";
 import { orderPriceLabel, formatWalk, inspectedLabel } from "../../lib/results";
 import { reportVenueClosed, reportVenueError } from "../../lib/api";
-import { appendLogEntry, type LogSlot } from "../../lib/foodLog";
+import { appendLogEntry, pickMacros, type LogSlot } from "../../lib/foodLog";
 import { detectLogSlot } from "../../lib/daypart";
 import type { ApiRestaurant, TopPick } from "../../lib/types";
 
@@ -115,9 +115,7 @@ export function VenueSheet({
         name: `${venue.restaurantName} — ${pick.name}`,
         calories: pick.calories,
         protein: pick.protein,
-        carbs: pick.carbs ?? 0,
-        fat: pick.fat ?? 0,
-        fiber: pick.fiber ?? 0,
+        ...pickMacros(pick),
         mealSlot: slot,
         source: "venue-pick",
         restaurantId: venue.restaurantId,

@@ -17,6 +17,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase, deleteAccount } from "../../lib/supabase";
+import { WORKOUTS_ENABLED } from "../../lib/features";
 import { colors, radius, fonts } from "../../theme/tokens";
 import { Card } from "../../components/ui/Card";
 import { SectionLabel } from "../../components/ui/SectionLabel";
@@ -72,7 +73,7 @@ interface MenuRow {
 const SETTINGS_ROWS: MenuRow[] = [
   { IconComp: IconTarget, label: "Goals & Targets" },
   { IconComp: IconMapPin, label: "Neighborhood" },
-  { IconComp: IconDumbbell, label: "Workout Plan" },
+  ...(WORKOUTS_ENABLED ? [{ IconComp: IconDumbbell, label: "Workout Plan" }] : []),
   { IconComp: IconBell, label: "Notifications" },
 ];
 
