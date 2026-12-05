@@ -3,21 +3,21 @@ import { SectionShell } from "@/components/SectionShell";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Pulse NYC privacy policy — what data we collect, how we use it, and your rights.",
+  description: "Pulse NYC privacy policy for the website and the iOS and Android apps: what we collect, why, who processes it, and how to delete it.",
   alternates: { canonical: "/privacy" },
   openGraph: {
     title: "Privacy Policy",
-    description: "Pulse NYC privacy policy — what data we collect, how we use it, and your rights.",
+    description: "Pulse NYC privacy policy for the website and the iOS and Android apps.",
     url: "/privacy",
   },
   twitter: {
     card: "summary_large_image",
     title: "Privacy Policy",
-    description: "Pulse NYC privacy policy — what data we collect, how we use it, and your rights.",
+    description: "Pulse NYC privacy policy for the website and the iOS and Android apps.",
   },
 };
 
-const LAST_UPDATED = "March 4, 2026";
+const LAST_UPDATED = "December 5, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -29,22 +29,13 @@ export default function PrivacyPage() {
     >
       <div className="max-w-3xl mx-auto space-y-6 text-[13px] text-dim leading-relaxed">
 
-        <Section title="Overview">
-          <p>
-            Pulse NYC is a free public health information dashboard. We do not require accounts,
-            do not track individual users, and do not sell any data. This policy explains the
-            limited data interactions that occur when you use the app.
-          </p>
-        </Section>
-
-        <Section title="Data We Do NOT Collect">
+        <Section title="The short version">
           <ul className="space-y-1.5">
             {[
-              "We do not require account creation or login.",
-              "We do not collect your name, location, age, or any personally identifying information.",
-              "We do not use cookies or cross-site tracking.",
-              "We do not run advertising networks or sell data to third parties.",
-              "We do not use Google Analytics, Meta Pixel, or any behavioral tracking services.",
+              "You can use Pulse NYC, on the web and in the app, without an account.",
+              "We never sell your data, show ads, or use third-party ad or tracking SDKs.",
+              "Your location is used to find food near you and is not stored on our servers.",
+              "If you create an account, you can delete it and its data at any time from inside the app.",
             ].map(item => (
               <li key={item} className="flex gap-2">
                 <span className="text-hp-green flex-shrink-0 mt-0.5">✓</span>
@@ -54,100 +45,126 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
-        <Section title="Data Stored on Your Device">
+        <Section title="Who we are">
           <p>
-            Pulse NYC stores a small amount of data in your browser&apos;s <strong className="text-text">localStorage</strong> — this data never leaves your device:
-          </p>
-          <ul className="mt-2 space-y-1.5">
-            <li className="flex gap-2">
-              <span className="text-hp-blue flex-shrink-0">•</span>
-              <span><strong className="text-text">Saved neighborhoods</strong> — the list of UHF neighborhoods you star/save is stored locally under the key <code className="bg-border/60 px-1 rounded text-[11px]">pulse-saved-neighborhoods</code>. You can clear this at any time by clicking "Clear all" in the saved panel or clearing your browser storage.</span>
-            </li>
-          </ul>
-          <p className="mt-2">
-            No localStorage data is transmitted to our servers.
+            Pulse NYC (&ldquo;we&rdquo;) runs pulsenyc.app and the Pulse NYC mobile app for iOS and Android.
+            Pulse NYC helps you find affordable, high-protein meals within walking distance in New York City,
+            and also publishes NYC public health data. This policy covers the website and the apps.
           </p>
         </Section>
 
-        <Section title="Email Newsletter (Optional)">
-          <p>
-            If you choose to subscribe to the weekly health digest, we collect only your
-            <strong className="text-text"> email address</strong>. This is processed through
-            <strong className="text-text"> Resend</strong> (resend.com), our transactional
-            email provider. Your email is:
-          </p>
-          <ul className="mt-2 space-y-1.5">
-            <li className="flex gap-2"><span className="text-hp-blue flex-shrink-0">•</span><span>Used only to send the weekly Pulse NYC digest</span></li>
-            <li className="flex gap-2"><span className="text-hp-blue flex-shrink-0">•</span><span>Never shared with third parties or used for advertising</span></li>
-            <li className="flex gap-2"><span className="text-hp-blue flex-shrink-0">•</span><span>Removable at any time — email <a href="mailto:unsubscribe@pulsenyc.app" className="text-hp-blue hover:underline">unsubscribe@pulsenyc.app</a> or use the unsubscribe link in any digest</span></li>
-          </ul>
-          <p className="mt-2 text-muted text-[11px]">
-            Resend&apos;s privacy policy: <a href="https://resend.com/legal/privacy-policy" className="text-hp-blue hover:underline" target="_blank" rel="noreferrer">resend.com/legal/privacy-policy</a>
-          </p>
+        <Section title="What we collect and why">
+          <Item title="Location (app and website, optional)">
+            When you allow it, your device&apos;s location is sent to our server to rank nearby restaurants
+            and to look up neighborhood data. It is used to answer that request and is not saved with your
+            account or shared for advertising. To find nearby venues, our server may send an approximate
+            location (rounded to a city block) to Google, and caches the results by that rounded area, not by user. You can say no and browse from a
+            default neighborhood instead.
+          </Item>
+          <Item title="Account (optional)">
+            If you sign up, we store your email address and a password hash with our authentication provider,
+            Supabase. Your account lets your food log and goals sync between devices.
+          </Item>
+          <Item title="Food log, goals and profile">
+            Meals you log, your calorie and macro goals, and profile details you enter (name, neighborhood,
+            height, weight) are stored on your device. If you are signed in, your food log and profile are
+            also saved to your account so they survive a reinstall.
+          </Item>
+          <Item title="Camera and photos (optional)">
+            The camera is used to scan barcodes and to photograph menus. Barcodes are looked up in Open Food
+            Facts and USDA FoodData Central; only the barcode number is sent. Menu photos you choose to submit
+            are sent to our server, read by an AI model (Anthropic&apos;s Claude) to extract menu items and
+            nutrition, and, for &ldquo;Verify this spot&rdquo; submissions, stored in a private storage bucket
+            with the capture time and your distance from the venue so a person can review them. If you are
+            signed in, the submission is linked to your account; anonymous submissions are credited to
+            &ldquo;a local&rdquo;.
+          </Item>
+          <Item title="Notifications (optional)">
+            If you turn on notifications, we store your device&apos;s push token and your notification
+            preferences so we can send meal nudges and air quality alerts. Notifications are off until you opt in.
+          </Item>
+          <Item title="Reports you send">
+            When you report a closed venue or a data error, we store the report and the venue it is about.
+          </Item>
+          <Item title="Usage counts (website)">
+            The website records cookieless event counts (for example, a search or a card tap) with no
+            personal identifiers, to see which features are used.
+          </Item>
+          <Item title="Email digest (website, optional)">
+            If you subscribe to the weekly digest, we store your email address and send it through Resend.
+            You can unsubscribe from any digest or by emailing{" "}
+            <a href="mailto:unsubscribe@pulsenyc.app" className="text-hp-blue hover:underline">unsubscribe@pulsenyc.app</a>.
+          </Item>
+          <Item title="Server logs">
+            Our host, Vercel, keeps standard request logs (IP address, browser or device type, time, page)
+            for security and reliability, for up to 30 days.
+          </Item>
         </Section>
 
-        <Section title="Server Logs">
-          <p>
-            Pulse NYC is hosted on <strong className="text-text">Vercel</strong> (vercel.com).
-            Vercel automatically retains standard web server logs (IP address, browser type,
-            pages visited, timestamps) for security and performance purposes. These logs are
-            retained for up to 30 days per Vercel&apos;s policy and are not accessible to or
-            analyzed by Pulse NYC operators for any user-level tracking.
-          </p>
-          <p className="mt-2 text-muted text-[11px]">
-            Vercel&apos;s privacy policy: <a href="https://vercel.com/legal/privacy-policy" className="text-hp-blue hover:underline" target="_blank" rel="noreferrer">vercel.com/legal/privacy-policy</a>
-          </p>
-        </Section>
-
-        <Section title="Data Sources">
-          <p>
-            All health data displayed in Pulse NYC comes from official government and public sources.
-            We access these through their public APIs — no personal health information is involved.
-            Sources include:
-          </p>
-          <ul className="mt-2 space-y-1 text-[12px]">
+        <Section title="Who processes your data">
+          <ul className="space-y-1.5">
             {[
-              "NYC Department of Health and Mental Hygiene (DOHMH)",
-              "U.S. Census Bureau — American Community Survey (ACS)",
-              "CDC PLACES — Centers for Disease Control and Prevention",
-              "EPA AirNow — U.S. Environmental Protection Agency",
-              "NYC Open Data (Socrata) — data.cityofnewyork.us",
-            ].map(s => (
-              <li key={s} className="flex gap-2">
-                <span className="text-muted flex-shrink-0">•</span>
-                <span>{s}</span>
+              ["Supabase", "accounts, synced food logs, submissions and photo storage"],
+              ["Vercel", "website and API hosting"],
+              ["Anthropic", "reading menu photos you submit"],
+              ["Google Maps Platform", "venue status, hours and nearby places (we send venue names and approximate areas, never your identity)"],
+              ["Open Food Facts and USDA", "barcode nutrition lookups"],
+              ["Expo / Apple / Google push services", "delivering notifications you opt in to"],
+              ["Resend", "the optional email digest"],
+            ].map(([name, use]) => (
+              <li key={name} className="flex gap-2">
+                <span className="text-hp-blue flex-shrink-0">•</span>
+                <span><strong className="text-text">{name}</strong> — {use}</span>
               </li>
             ))}
           </ul>
+          <p className="mt-2">We do not sell or rent personal data, and we do not share it for advertising.</p>
         </Section>
 
-        <Section title="Browser Notifications (Optional)">
+        <Section title="Deleting your data">
           <p>
-            On the Air Quality page, you may opt in to receive browser push notifications when
-            the AQI rises above 100 (Unhealthy for Sensitive Groups). This uses the
-            <strong className="text-text"> Web Notifications API</strong> — your browser manages
-            permission. No notification data is stored on our servers. You can revoke permission
-            at any time in your browser settings.
+            In the app, go to <strong className="text-text">Profile → Delete Account</strong>. This permanently
+            deletes your account, your synced food log, your profile and your push tokens, and removes your
+            name from any menu photos you submitted. Data stored only on your device is removed when you
+            delete the app. You can also email{" "}
+            <a href="mailto:privacy@pulsenyc.app" className="text-hp-blue hover:underline">privacy@pulsenyc.app</a>{" "}
+            and we will delete your account within 30 days.
           </p>
         </Section>
 
-        <Section title="Children's Privacy">
+        <Section title="Health information">
           <p>
-            Pulse NYC does not knowingly collect any information from children under 13. The app
-            displays publicly available government health statistics and is informational only.
+            Pulse NYC is a general wellness tool, not a medical service. Calorie and macro figures are often
+            estimates (marked &ldquo;est.&rdquo;) and should not be used for medical decisions. The app does not
+            read from or write to Apple Health or Health Connect.
           </p>
         </Section>
 
-        <Section title="Changes to This Policy">
+        <Section title="Public data sources">
           <p>
-            If we make material changes to this policy, we will update the "Last updated" date
-            at the top of this page. Continued use of the app after changes constitutes acceptance.
+            Restaurant inspection grades and neighborhood statistics come from public sources, including the
+            NYC Department of Health and Mental Hygiene, NYC Open Data, the U.S. Census Bureau, CDC PLACES and
+            EPA AirNow. No personal health information is involved.
+          </p>
+        </Section>
+
+        <Section title="Children">
+          <p>
+            Pulse NYC is not directed at children under 13, and we do not knowingly collect personal
+            information from them. If you believe a child has created an account, email us and we will delete it.
+          </p>
+        </Section>
+
+        <Section title="Changes to this policy">
+          <p>
+            If we make material changes, we will update the date at the top of this page and, for significant
+            changes, tell you in the app.
           </p>
         </Section>
 
         <Section title="Contact">
           <p>
-            Questions about this privacy policy? Email{" "}
+            Questions or requests? Email{" "}
             <a href="mailto:privacy@pulsenyc.app" className="text-hp-blue hover:underline">
               privacy@pulsenyc.app
             </a>
@@ -164,6 +181,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <div className="bg-surface border border-border rounded-xl p-5">
       <h2 className="text-[14px] font-bold text-text mb-3">{title}</h2>
       <div className="text-[13px] text-dim leading-relaxed">{children}</div>
+    </div>
+  );
+}
+
+function Item({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-3 first:mt-0">
+      <h3 className="text-[13px] font-semibold text-text mb-1">{title}</h3>
+      <p>{children}</p>
     </div>
   );
 }

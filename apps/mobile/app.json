@@ -8,11 +8,6 @@
     "scheme": "pulsenyc",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#f8fafb"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.pulsenyc.mobile",
@@ -51,7 +46,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#2dd4a0"
+          "color": "#2F8F4D"
         }
       ],
       [
@@ -61,12 +56,21 @@
             "minSdkVersion": 26
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAFAF7"
+        }
       ]
     ],
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#f8fafb"
+        "backgroundColor": "#2F8F4D"
       },
       "package": "app.pulsenyc.mobile",
       "permissions": [
