@@ -20,7 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Find Food" },
   { href: "/#map", label: "Eat Smart", dropdown: "eatout" },
   { href: "/guides", label: "Guides" },
-  { href: "/health-data", label: "NYC Health Data", dropdown: "health" },
+  { href: "/health-data", label: "Neighborhood health", dropdown: "health" },
 ];
 
 const EATOUT_ITEMS = [

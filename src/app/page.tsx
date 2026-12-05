@@ -3,15 +3,8 @@ import { Suspense } from "react";
 import { WedgeSection } from "@/components/wedge/WedgeSection";
 import { EnvironmentBackdrop } from "@/components/wedge/EnvironmentBackdrop";
 import { BentoGrid } from "@/components/wedge/BentoGrid";
-import { WeeklyChanges } from "@/components/WeeklyChanges";
 import { AlertBanner } from "@/components/AlertBanner";
-import { NeighborhoodBar } from "@/components/overview/NeighborhoodBar";
-import { HealthStatusChips } from "@/components/overview/HealthStatusChips";
 import {
-  fetchCovidByBorough,
-  fetchRodentByBorough,
-  fetchCriticalViolationsCount,
-  fetchWaterQuality,
   fetchCitywideAirQuality,
   fetchAirNowAQI,
   fetchPollenForecast,
@@ -42,11 +35,11 @@ export const metadata: Metadata = {
 };
 
 export default async function OverviewPage() {
-  const [covidBorough, rodentData, critViolations, waterQuality, citywideAir, airNow, pollen, weather, gradedCount] = await Promise.all([
-    fetchCovidByBorough(),
-    fetchRodentByBorough(),
-    fetchCriticalViolationsCount(),
-    fetchWaterQuality(),
+  // Dec 2026 refocus: the homepage is the meal finder. The COVID / rodent /
+  // water / violations fetches fed the "What's Happening" + health-status
+  // strips, which moved to /health-data ("Neighborhood health"). Only the
+  // inputs the alert banner and bento tiles need are fetched here.
+  const [citywideAir, airNow, pollen, weather, gradedCount] = await Promise.all([
     fetchCitywideAirQuality(),
     fetchAirNowAQI(),
     fetchPollenForecast(),
@@ -73,21 +66,6 @@ export default async function OverviewPage() {
   const canonicalUV = weather?.uvIndex ?? null;
   const canonicalPollenLevel = pollen?.level ?? null;
 
-  const totalHosp = covidBorough?.reduce((s, d) => s + d.hosp, 0) || 1763;
-
-  let activeRate = 170;
-  if (rodentData && rodentData.length > 0) {
-    const rodentActive = rodentData.reduce((s, d) => s + d.active, 0);
-    const rodentTotal  = rodentData.reduce((s, d) => s + d.total, 0);
-    if (rodentTotal > 0) activeRate = Math.round((rodentActive / rodentTotal) * 1000);
-  }
-
-  const airLabel = canonicalAqiCategory;
-  const covidLabel = totalHosp < 2000 ? "Low" : totalHosp < 3000 ? "Moderate" : "Elevated";
-  const waterSafePct = waterQuality
-    ? ((1 - waterQuality.coliformDetected / waterQuality.totalSamples) * 100).toFixed(1)
-    : "99.9";
-
   return (
     <div className="relative space-y-0">
       <EnvironmentBackdrop weatherLabel={weather?.weatherLabel ?? null} />
@@ -109,44 +87,6 @@ export default async function OverviewPage() {
         pollenLevel={canonicalPollenLevel}
       />
 
-      {/* ── What's Happening (demoted below bento, not deleted) ── */}
-      <div className="max-w-[1100px] mx-auto px-4 sm:px-8 mt-16">
-        <WeeklyChanges
-          totalHosp={totalHosp}
-          iliRate={3.84}
-          rodentActive={activeRate}
-          airAqi={canonicalAqi}
-          airLabel={airLabel}
-          critViolations={critViolations}
-          pollenLevel={canonicalPollenLevel}
-          lastUpdated={new Date().toISOString()}
-        />
-      </div>
-
-      {/* Borough chronic-disease/inactivity charts removed from the homepage —
-          they dilute the food story; they live on /health-data and
-          /chronic-disease */}
-
-      {/* ── Stay informed ── */}
-      {/* Digest signup demoted: the app waitlist (in WedgeSection, with a
-          digest add-on at confirmation) is the single primary email capture */}
-      <div className="max-w-[1100px] mx-auto px-4 sm:px-8 mt-8 space-y-4">
-        <NeighborhoodBar />
-      </div>
-
-      {/* Health Status chips */}
-      <div className="max-w-[1100px] mx-auto px-4 sm:px-8 mt-8 mb-4">
-        <HealthStatusChips
-          airLabel={airLabel}
-          airAqi={canonicalAqi}
-          covidLabel={covidLabel}
-          totalHosp={totalHosp}
-          iliRate={3.84}
-          waterSafePct={waterSafePct}
-          pollenLevel={canonicalPollenLevel}
-          rodentActive={activeRate}
-        />
-      </div>
       </div>
     </div>
   );

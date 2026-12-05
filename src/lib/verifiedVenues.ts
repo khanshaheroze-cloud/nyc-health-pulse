@@ -25,6 +25,9 @@ export interface VerifiedMenuItem {
   fat: number | null;
   carbs: number | null;
   sodium?: number | null;
+  /** grams, from the menu/label or the venue. Optional: when absent the
+   *  near-me API estimates it from the dish name and flags it "est." */
+  fiber?: number | null;
   isRecommended: boolean;
   orderHack?: string | null;
   verification: Verification;

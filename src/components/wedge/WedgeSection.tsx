@@ -24,13 +24,17 @@ import {
   type LocationStatus,
 } from "@/lib/locationStore";
 import { PLACES_CONFIG } from "@/lib/placesConfig";
+import { bandMidpointPrice } from "@/lib/mealRanking";
 
 const LocalMap = dynamic(() => import("./LocalMap").then(m => m.LocalMap), {
   ssr: false,
   loading: () => <div className="h-[408px] min-[1100px]:h-[508px] rounded-[18px] border border-[#E6E5DE] bg-[#F5F0EB] flex items-center justify-center text-[12px] text-[#6B716B]">Loading map…</div>,
 });
 
-const TIMES_SQUARE = { lat: 40.758, lng: -73.9855 };
+// Default origin for visitors who haven't set a location. Long Island City
+// (Court Square) since Dec 2026: LIC is the launch neighborhood and where the
+// curated/verified venues are. Was Times Square.
+const DEFAULT_ORIGIN = { lat: 40.7444, lng: -73.9489 }; // = the pre-warmed "LIC Davis St" cell (placesConfig WARM_CELLS)
 const MEAL_LS_KEY = "pulsenyc:mealType";
 
 interface ApiRestaurant {
@@ -51,7 +55,7 @@ interface ApiRestaurant {
   inspectedAt?: string | null;
   isGeneric: boolean;
   category: string;
-  topPicks: { name: string; calories: number; protein: number; pulseScore: number; estPrice?: number | null; overCalTarget?: boolean }[];
+  topPicks: { name: string; calories: number; protein: number; fiber?: number; fiberEstimated?: boolean; fat?: number; pulseScore: number; estPrice?: number | null; proteinPerDollar?: number | null; overCalTarget?: boolean }[];
   bestDrink?: { name: string; calories: number; protein: number } | null;
   locationCount?: number;
   otherLocations?: { address: string; walkMinutes: number; grade: string }[];
@@ -85,6 +89,9 @@ function mapApiRestaurant(r: ApiRestaurant): ResultSpot {
     topPickCalories: topPick?.calories ?? 0,
     topPickScore: topPick?.pulseScore ?? 0,
     topPickPrice: topPick?.estPrice ?? null,
+    topPickFiber: topPick?.fiber ?? null,
+    topPickFiberEstimated: topPick?.fiberEstimated ?? false,
+    topPickProteinPerDollar: topPick?.proteinPerDollar ?? null,
     topPicks: r.topPicks,
     bestDrink: r.bestDrink ?? null,
     priceRange: r.priceRange,
@@ -129,6 +136,11 @@ function readCachedMeal(): MealCategory | null {
 // Wedge-weighted default ranking: PulseScore with the under-$15 anchor baked
 // in, so the default order IS "macro-friendly under $15". Documented on
 // /methodology.
+function proteinPerDollarForSort(r: ResultSpot): number {
+  const price = r.topPickPrice ?? bandMidpointPrice(r.priceRange);
+  return (r.topPickProtein ?? 0) / price;
+}
+
 function wedgeScore(r: ResultSpot): number {
   const base = r.topPickScore ?? 0;
   const under15 = r.topPickPrice != null ? r.topPickPrice <= 15 : r.priceRange <= 2;
@@ -258,7 +270,9 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
         case "calories": return (a.topPickCalories || 9999) - (b.topPickCalories || 9999);
         case "distance": return a.walkMinutes - b.walkMinutes;
         case "protein-per-dollar":
-          return (b.topPickProtein ?? 0) / Math.max(1, b.priceRange) - (a.topPickProtein ?? 0) / Math.max(1, a.priceRange);
+          // Real order price when known; the ~$ band midpoint otherwise (was
+          // protein ÷ band index, which ranked a $5 and a $10 order the same)
+          return proteinPerDollarForSort(b) - proteinPerDollarForSort(a);
         case "score":
         default:
           return wedgeScore(b) - wedgeScore(a);
@@ -341,8 +355,8 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
         syncNeighborhood(cached.lat, cached.lng, cached.source === "manual" ? "manual" : "gps");
       }
     } else {
-      // No persisted location: only NOW may the Times Square fallback fetch.
-      setCoords(TIMES_SQUARE);
+      // No persisted location: only NOW may the default-origin fallback fetch.
+      setCoords(DEFAULT_ORIGIN);
     }
     const cachedMeal = readCachedMeal();
     if (cachedMeal) setMealType(cachedMeal);

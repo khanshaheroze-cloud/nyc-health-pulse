@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { formatRelative, formatMonthYear } from "@/lib/freshness";
+import { HIGH_FIBER_G } from "@/lib/mealRanking";
 import { readRemainingMacros, fitsYourDay, type RemainingMacros } from "@/lib/eat-smart/remainingMacros";
 
 export type SortKey = "score" | "protein" | "calories" | "distance" | "protein-per-dollar";
@@ -19,7 +20,13 @@ export interface ResultSpot {
   topPickScore?: number;
   /** Estimated price of the recommended order; null = show the ~$ band */
   topPickPrice?: number | null;
-  topPicks?: { name: string; calories: number; protein: number; pulseScore: number; overCalTarget?: boolean }[];
+  /** Fiber (g) of the headline order; null = unknown */
+  topPickFiber?: number | null;
+  /** True when topPickFiber is a name-based estimate (shown with "~" + est.) */
+  topPickFiberEstimated?: boolean;
+  /** Grams of protein per dollar of topPickPrice; null when price unknown */
+  topPickProteinPerDollar?: number | null;
+  topPicks?: { name: string; calories: number; protein: number; fiber?: number; fiberEstimated?: boolean; pulseScore: number; proteinPerDollar?: number | null; overCalTarget?: boolean }[];
   bestDrink?: { name: string; calories: number; protein: number } | null;
   priceRange: number;
   priceTier?: string;
@@ -227,6 +234,28 @@ function SpotCard({ spot, onSpotClick, remaining }: { spot: ResultSpot; onSpotCl
             {spot.isGeneric ? "~" : ""}{spot.topPickCalories} cal
           </span>
         )}
+        {(spot.topPickFiber ?? 0) > 0 && (
+          <span
+            data-testid="card-fiber"
+            className={`text-[11px] px-2 py-0.5 rounded-full ${
+              (spot.topPickFiber ?? 0) >= HIGH_FIBER_G
+                ? "bg-[#EAF3DF] text-[#4E7A1E] font-semibold"
+                : "bg-[#F0EFE8] text-[#5A5F5A]"
+            }`}
+            title={spot.topPickFiberEstimated ? "Estimated from the dish's ingredients — not a published value" : "Published fiber"}
+          >
+            {spot.topPickFiberEstimated ? "~" : ""}{spot.topPickFiber}g fiber{spot.topPickFiberEstimated ? " est." : ""}
+          </span>
+        )}
+        {spot.topPickProteinPerDollar != null && (
+          <span
+            data-testid="card-protein-per-dollar"
+            className="bg-[#E5F1E8] text-[#2F8F4D] text-[11px] px-2 py-0.5 rounded-full"
+            title="Grams of protein per dollar of the estimated order price"
+          >
+            {spot.topPickProteinPerDollar}g protein/$
+          </span>
+        )}
         {/* "Fits your day" (Round 8): pure client calc against the nutrition
             tracker's remaining macros — renders only for users with goals set. */}
         {remaining && fitsYourDay({ calories: spot.topPickCalories ?? 0 }, remaining) && (
@@ -341,7 +370,7 @@ export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [
           venue names — it's stated, with a one-click correction path. */}
       {!loading && spots.length > 0 && (
         <p data-testid="origin-line" className="text-[12px] text-[#6B716B] mb-2">
-          Near <strong className="text-[#1A1A1A]">{isDefault ? "Times Square (default)" : locationLabel}</strong>
+          Near <strong className="text-[#1A1A1A]">{isDefault ? "Long Island City (default)" : locationLabel}</strong>
           {" · wrong? "}
           <button
             type="button"
@@ -379,7 +408,7 @@ export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [
       {/* Default location hint */}
       {isDefault && spots.length > 0 && (
         <p className="text-[12px] text-[#6B716B] italic mb-4">
-          Showing spots near Times Square — set your location for personalized results.
+          Showing spots near Court Square, Long Island City — set your location for personalized results.
         </p>
       )}
 

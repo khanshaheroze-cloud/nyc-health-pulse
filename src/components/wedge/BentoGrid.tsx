@@ -121,7 +121,7 @@ export function BentoGrid({ aqi, aqiCategory, tempF, uvIndex, pollenLevel }: Ben
 
   return (
     <div className="max-w-[1100px] mx-auto px-4 sm:px-8 mt-20">
-      <h2 className="font-display text-[28px] text-[#1A1A1A] mb-2">The rest of PulseNYC</h2>
+      <h2 className="font-display text-[28px] text-[#1A1A1A] mb-2">Beyond the meal</h2>
       <p className="text-[15px] text-[#6B716B] mb-6 max-w-2xl">
         Everything else still works exactly as it does today — air quality, neighborhood health, fitness, building safety. We just put the thing you&apos;ll use daily up front.
       </p>
@@ -159,7 +159,7 @@ export function BentoGrid({ aqi, aqiCategory, tempF, uvIndex, pollenLevel }: Ben
 
         {/* E — NYC Health Data (Find Care + Street Safety folded in here —
             fewer, stronger homepage tiles for the Eat/Move/Breathe/Live story) */}
-        <Tile href="/health-data" iconBg="#F3EAFB" iconColor="#7A4FB5" emoji="📊" label="NYC Health Data" title="10 categories" />
+        <Tile href="/health-data" iconBg="#F3EAFB" iconColor="#7A4FB5" emoji="📊" label="Neighborhood health" title="Air, inspections, disease data" />
       </div>
 
       {/* Secondary row */}
