@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serviceClient } from "@/lib/supabase/service";
+import { getClientIp, getRequestUser } from "@/lib/api/requestUser";
+import { rateLimit, type RateLimitRule } from "@/lib/api/rateLimit";
 
 // ─── Community Verification v1 (App v1 phase 5 — additive, freeze-permitted) ─
 // POST   — a user photographs a venue's menu / posted calorie board. Stores the
@@ -18,6 +20,23 @@ export const maxDuration = 60;
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // Vercel request ceiling is 4.5MB
 const REMOTE_THRESHOLD_M = 150;
+
+// Anonymous submissions stay allowed (see header), so callers are limited by
+// user id when signed in and by IP otherwise. Each POST stores a photo and
+// may run a paid Claude vision call.
+const SIGNED_IN_LIMITS: RateLimitRule[] = [
+  { name: "verify:user:1h", windowSeconds: 60 * 60, max: 10 },
+  { name: "verify:user:day", windowSeconds: 24 * 60 * 60, max: 40 },
+];
+const ANONYMOUS_LIMITS: RateLimitRule[] = [
+  { name: "verify:ip:1h", windowSeconds: 60 * 60, max: 3 },
+  { name: "verify:ip:day", windowSeconds: 24 * 60 * 60, max: 10 },
+];
+// Site-wide ceiling on Claude extraction calls. Past it, submissions are still
+// stored for review; they just skip extraction (already a non-fatal path).
+const EXTRACTION_DAILY_CAP: RateLimitRule[] = [
+  { name: "verify:extract:day", windowSeconds: 24 * 60 * 60, max: 300 },
+];
 
 function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
@@ -116,6 +135,17 @@ export async function POST(req: NextRequest) {
   const sb = serviceClient();
   if (!sb) return NextResponse.json({ error: "storage not configured" }, { status: 503 });
 
+  const user = await getRequestUser(req);
+  const limit = user
+    ? await rateLimit(user.id, SIGNED_IN_LIMITS)
+    : await rateLimit(getClientIp(req), ANONYMOUS_LIMITS);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: user ? "Too many submissions. Try again later." : "Too many submissions. Sign in to submit more." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
+
   try {
     const body = await req.json();
     const {
@@ -164,7 +194,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "photo upload failed" }, { status: 502 });
     }
 
-    const extracted = await extractMenu(imageBase64, mediaType);
+    const extractionBudget = await rateLimit("global", EXTRACTION_DAILY_CAP);
+    const extracted = extractionBudget.allowed ? await extractMenu(imageBase64, mediaType) : null;
 
     const { error: insErr } = await sb.from("verification_submissions").insert({
       id,
@@ -179,7 +210,8 @@ export async function POST(req: NextRequest) {
       submitter_lng: typeof lng === "number" ? lng : null,
       distance_m: distanceM,
       remote,
-      contributor_id: contributorId ?? null,
+      // Prefer the verified session over a client-supplied id.
+      contributor_id: user?.id ?? contributorId ?? null,
       contributor_name: contributorName ?? null,
       photo_path: photoPath,
       extracted,

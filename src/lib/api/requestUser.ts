@@ -34,3 +34,10 @@ export async function getRequestUser(req: Request): Promise<User | null> {
     return null;
   }
 }
+
+/** Best-effort client IP for anonymous rate limiting (Vercel sets both). */
+export function getClientIp(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim();
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
+}

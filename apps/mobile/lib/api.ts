@@ -2,6 +2,7 @@
  * (lib/types.ts, generated from live responses July 14 2026). The app renders
  * server intelligence; it never re-derives venue truth client-side.
  */
+import { supabase } from "./supabase";
 import type { ApiRestaurant, MealParam, NearMeResponse } from "./types";
 
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "https://pulsenyc.app";
@@ -26,6 +27,17 @@ export async function apiFetch<T>(path: string, init?: RequestInit, timeoutMs: n
     return (await res.json()) as T;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Bearer header for the signed-in user, or {} when signed out. Routes that
+ *  call paid AI models use it for auth and per-user rate limits. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session ? { Authorization: `Bearer ${session.access_token}` } : {};
+  } catch {
+    return {};
   }
 }
 
