@@ -370,7 +370,7 @@ export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [
           venue names — it's stated, with a one-click correction path. */}
       {!loading && spots.length > 0 && (
         <p data-testid="origin-line" className="text-[12px] text-[#6B716B] mb-2">
-          Near <strong className="text-[#1A1A1A]">{isDefault ? "Times Square (default)" : locationLabel}</strong>
+          Near <strong className="text-[#1A1A1A]">{isDefault ? "Long Island City (default)" : locationLabel}</strong>
           {" · wrong? "}
           <button
             type="button"
@@ -408,7 +408,7 @@ export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [
       {/* Default location hint */}
       {isDefault && spots.length > 0 && (
         <p className="text-[12px] text-[#6B716B] italic mb-4">
-          Showing spots near Times Square — set your location for personalized results.
+          Showing spots near Court Square, Long Island City — set your location for personalized results.
         </p>
       )}
 

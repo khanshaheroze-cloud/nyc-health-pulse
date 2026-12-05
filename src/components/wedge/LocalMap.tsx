@@ -159,7 +159,7 @@ export function LocalMap({ center, pins, isDefault, onOpenDetails }: LocalMapPro
       </div>
       {isDefault && (
         <p className="px-4 pb-1.5 text-[11px] text-[#6B716B] italic">
-          Showing near Times Square — set your location above for spots near you.
+          Showing near Long Island City — set your location above for spots near you.
         </p>
       )}
 

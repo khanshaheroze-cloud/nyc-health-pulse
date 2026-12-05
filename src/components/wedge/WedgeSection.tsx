@@ -31,7 +31,10 @@ const LocalMap = dynamic(() => import("./LocalMap").then(m => m.LocalMap), {
   loading: () => <div className="h-[408px] min-[1100px]:h-[508px] rounded-[18px] border border-[#E6E5DE] bg-[#F5F0EB] flex items-center justify-center text-[12px] text-[#6B716B]">Loading map…</div>,
 });
 
-const TIMES_SQUARE = { lat: 40.758, lng: -73.9855 };
+// Default origin for visitors who haven't set a location. Long Island City
+// (Court Square) since Dec 2026: LIC is the launch neighborhood and where the
+// curated/verified venues are. Was Times Square.
+const DEFAULT_ORIGIN = { lat: 40.7444, lng: -73.9489 }; // = the pre-warmed "LIC Davis St" cell (placesConfig WARM_CELLS)
 const MEAL_LS_KEY = "pulsenyc:mealType";
 
 interface ApiRestaurant {
@@ -352,8 +355,8 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
         syncNeighborhood(cached.lat, cached.lng, cached.source === "manual" ? "manual" : "gps");
       }
     } else {
-      // No persisted location: only NOW may the Times Square fallback fetch.
-      setCoords(TIMES_SQUARE);
+      // No persisted location: only NOW may the default-origin fallback fetch.
+      setCoords(DEFAULT_ORIGIN);
     }
     const cachedMeal = readCachedMeal();
     if (cachedMeal) setMealType(cachedMeal);

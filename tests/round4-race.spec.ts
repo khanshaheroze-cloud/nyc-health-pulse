@@ -7,7 +7,11 @@ import { test, expect, type Page } from "@playwright/test";
 // persisted location exists, (2) a superseded response can never render.
 
 const LIC = { lat: 40.74523, lng: -73.953506 };
-const TIMES_SQUARE_LAT = "40.758";
+// Default origin for visitors with no saved location (Court Square, LIC since
+// Dec 2026; was Times Square). Distinct from the seeded LIC address below.
+const DEFAULT_LAT = "40.7444";
+const DEFAULT_LNG = "-73.9489";
+const MIDTOWN = { lat: 40.758, lng: -73.9855 };
 const CARDS = 'a[href^="/restaurants/"], button:has-text("min walk")';
 
 function seedLicLocation(page: Page) {
@@ -46,9 +50,9 @@ test.describe("results race condition (P0)", () => {
     const rendered = await renderedCardNames(page);
     expect(rendered.length).toBeGreaterThan(0);
 
-    // Layer 1: the Times Square fallback must never have been queried
+    // Layer 1: the default-origin fallback must never have been queried
     for (const url of nearMeUrls) {
-      expect(url, `fallback-location fetch fired: ${url}`).not.toContain(`lat=${TIMES_SQUARE_LAT}&`);
+      expect(url, `fallback-location fetch fired: ${url}`).not.toContain(`lat=${DEFAULT_LAT}&`);
     }
     // Every fetch used the seeded LIC coords
     expect(nearMeUrls.length).toBeGreaterThan(0);
@@ -89,7 +93,7 @@ test.describe("results race condition (P0)", () => {
     const rendered = await renderedCardNames(page);
 
     for (const url of nearMeUrls) {
-      expect(url, `fallback-location fetch fired: ${url}`).not.toContain(`lat=${TIMES_SQUARE_LAT}&`);
+      expect(url, `fallback-location fetch fired: ${url}`).not.toContain(`lat=${DEFAULT_LAT}&`);
     }
     const apiRes = await request.get(nearMeUrls[nearMeUrls.length - 1]);
     const apiData = (await apiRes.json()) as { restaurants: { restaurantName: string }[] };
@@ -100,13 +104,13 @@ test.describe("results race condition (P0)", () => {
   });
 
   test("location change mid-flight: the delayed stale response never renders", async ({ page, request }) => {
-    // No seed — the page legitimately starts on the Times Square fallback.
-    // Delay THAT response by 4s, then switch to LIC while it's in flight (the
-    // audit's exact stale-response-wins shape, inverted to be deterministic).
+    // No seed — the page legitimately starts on the default (LIC) origin.
+    // Delay THAT response by 4s, then switch to Midtown while it's in flight
+    // (the audit's exact stale-response-wins shape, inverted to be deterministic).
     await page.route("**/api/smart-menu/near-me**", async (route) => {
       const url = route.request().url();
       const res = await route.fetch();
-      if (url.includes(`lat=${TIMES_SQUARE_LAT}&`)) {
+      if (url.includes(`lat=${DEFAULT_LAT}&`)) {
         await new Promise((r) => setTimeout(r, 4_000));
       }
       await route.fulfill({ response: res });
@@ -114,30 +118,30 @@ test.describe("results race condition (P0)", () => {
 
     // Register the wait BEFORE goto — the fetch fires from a mount effect and
     // can beat the load event.
-    const tsRequest = page.waitForRequest((req) => req.url().includes(`lat=${TIMES_SQUARE_LAT}&`), { timeout: 20_000 });
+    const defaultRequest = page.waitForRequest((req) => req.url().includes(`lat=${DEFAULT_LAT}&`), { timeout: 20_000 });
     await page.goto("/");
-    // Wait until the page has fired its Times Square request, then change
+    // Wait until the page has fired its default-origin request, then change
     // location through the shared store (same event the WHERE control uses).
-    const meal = new URL((await tsRequest).url()).searchParams.get("meal") ?? "lunch";
+    const meal = new URL((await defaultRequest).url()).searchParams.get("meal") ?? "lunch";
     await page.evaluate(([lat, lng]) => {
-      const stored = { lat, lng, label: "47-10 Vernon Blvd", source: "manual", ts: Date.now() };
+      const stored = { lat, lng, label: "Times Square", source: "manual", ts: Date.now() };
       window.localStorage.setItem("pulsenyc:lastLocation", JSON.stringify(stored));
       window.dispatchEvent(new CustomEvent("pulsenyc-location-change", { detail: stored }));
-    }, [LIC.lat, LIC.lng] as [number, number]);
+    }, [MIDTOWN.lat, MIDTOWN.lng] as [number, number]);
 
-    // Give the delayed Times Square response time to land (and be discarded)
+    // Give the delayed default response time to land (and be discarded)
     await page.waitForTimeout(6_000);
     const rendered = await renderedCardNames(page);
 
-    const apiRes = await request.get(`/api/smart-menu/near-me?lat=${LIC.lat}&lng=${LIC.lng}&meal=${meal}`);
-    const licData = (await apiRes.json()) as { restaurants: { restaurantName: string }[] };
-    const tsRes = await request.get(`/api/smart-menu/near-me?lat=40.758&lng=-73.9855&meal=${meal}`);
-    const tsData = (await tsRes.json()) as { restaurants: { restaurantName: string }[] };
-    const licNames = new Set(licData.restaurants.map((r) => r.restaurantName));
-    const tsOnly = new Set(tsData.restaurants.map((r) => r.restaurantName).filter((n) => !licNames.has(n)));
+    const newRes = await request.get(`/api/smart-menu/near-me?lat=${MIDTOWN.lat}&lng=${MIDTOWN.lng}&meal=${meal}`);
+    const newData = (await newRes.json()) as { restaurants: { restaurantName: string }[] };
+    const staleRes = await request.get(`/api/smart-menu/near-me?lat=${DEFAULT_LAT}&lng=${DEFAULT_LNG}&meal=${meal}`);
+    const staleData = (await staleRes.json()) as { restaurants: { restaurantName: string }[] };
+    const newNames = new Set(newData.restaurants.map((r) => r.restaurantName));
+    const staleOnly = new Set(staleData.restaurants.map((r) => r.restaurantName).filter((n) => !newNames.has(n)));
 
     for (const name of rendered) {
-      expect(tsOnly.has(name), `stale Times Square venue rendered after location change: "${name}"`).toBeFalsy();
+      expect(staleOnly.has(name), `stale default-origin venue rendered after location change: "${name}"`).toBeFalsy();
     }
   });
 });
