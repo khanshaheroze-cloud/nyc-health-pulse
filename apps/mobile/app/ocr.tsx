@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { calculateFoodPulseScore, type MenuItem } from "../lib/core";
 import { apiFetch } from "../lib/api";
+import { supabase } from "../lib/supabase";
 
 interface ParsedMenuItem {
   name: string;
@@ -24,6 +25,7 @@ export default function OCRScreen() {
   const [capturing, setCapturing] = useState(false);
   const [items, setItems] = useState<ParsedMenuItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const cameraRef = useRef<CameraView>(null);
 
   if (!permission?.granted) {
@@ -53,12 +55,22 @@ export default function OCRScreen() {
       const photo = await cameraRef.current.takePictureAsync({ base64: true, quality: 0.7 });
       if (!photo?.base64) throw new Error("Failed to capture photo");
 
+      // Menu parsing calls a paid AI model, so the server requires a session.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setNeedsSignIn(true);
+        throw new Error("Sign in to scan menus");
+      }
+
       const result = await apiFetch<{ items: Omit<ParsedMenuItem, "pulseScore">[] }>(
         "/api/menu/parse",
         {
           method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}` },
           body: JSON.stringify({ image: photo.base64 }),
         },
+        // Vision parsing routinely takes longer than the default 12 s budget.
+        30_000,
       );
 
       const scored = (result.items || []).map((item) => ({
@@ -95,6 +107,11 @@ export default function OCRScreen() {
                 </>
               )}
               {error && <Text style={styles.errorText}>{error}</Text>}
+              {needsSignIn && (
+                <TouchableOpacity onPress={() => router.push("/signin")} accessibilityRole="button">
+                  <Text style={styles.skipText}>Sign in</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         </>
