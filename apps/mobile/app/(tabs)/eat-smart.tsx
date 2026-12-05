@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/tabs";
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, typography } from "../../theme/tokens";
 import { IconCamera, IconFileText } from "../../components/ui/Icons";

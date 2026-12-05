@@ -144,7 +144,7 @@ export default function OCRScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000000" },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: "space-between" },
+  overlay: { ...StyleSheet.absoluteFill, justifyContent: "space-between" },
   closeButton: {
     position: "absolute", top: 56, right: 20, zIndex: 10,
     width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.5)",

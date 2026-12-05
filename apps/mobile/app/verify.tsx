@@ -244,7 +244,7 @@ export default function VerifyScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000000" },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: "space-between" },
+  overlay: { ...StyleSheet.absoluteFill, justifyContent: "space-between" },
   closeButton: {
     position: "absolute",
     top: 56,
