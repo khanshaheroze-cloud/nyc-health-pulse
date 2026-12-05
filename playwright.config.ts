@@ -18,6 +18,12 @@ export default defineConfig({
     // mocks and hit the real API, which 503s without Resend envs. Tests don't
     // exercise the SW, so block it for deterministic interception.
     serviceWorkers: "block",
+    // Pin the homepage meal to Lunch via the app's own saved-meal key. The
+    // meal otherwise follows the NYC clock, so the suite's lunch-shaped
+    // assertions (grams of protein on every card, no drink headlines) failed
+    // whenever CI ran 3-5 PM ET ("coffee": black coffee, cold brew picks).
+    // Tests that need another meal or a clean slate override localStorage.
+    storageState: "tests/fixtures/storage-lunch.json",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile/ },
