@@ -512,7 +512,7 @@ const s = StyleSheet.create({
     justifyContent: "flex-end" as const,
   },
   modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalContent: {

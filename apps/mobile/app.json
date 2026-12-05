@@ -16,17 +16,44 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.pulsenyc.mobile",
-      "infoPlist": {
-        "NSCameraUsageDescription": "Scan barcodes and read restaurant menus to log food instantly.",
-        "NSLocationWhenInUseUsageDescription": "Show healthy food options near your current location.",
-        "NSHealthShareUsageDescription": "Read your workouts so your macro budget adjusts with your training. We never write to your health data."
-      },
-      "entitlements": {
-        "com.apple.developer.healthkit": true,
-        "com.apple.developer.healthkit.access": []
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan barcodes and read restaurant menus to log food instantly.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Show healthy food options near your current location. We never track you in the background.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#2dd4a0"
+        }
+      ],
       [
         "expo-build-properties",
         {
@@ -34,8 +61,7 @@
             "minSdkVersion": 26
           }
         }
-      ],
-      "expo-font"
+      ]
     ],
     "android": {
       "adaptiveIcon": {
