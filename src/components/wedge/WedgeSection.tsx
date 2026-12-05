@@ -190,13 +190,15 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   // and ask for confirmation instead of silently using it
   const [lowConfidenceHood, setLowConfidenceHood] = useState<string | null>(null);
 
-  // "Under $15" defaults ON for Lunch — the default view IS the wedge
-  const [activeChips, setActiveChips] = useState<Set<ChipId>>(() => {
-    const base: ChipId[] = ["high-protein"];
-    if (detectMealType() === "lunch") base.push("under-15");
-    return new Set(base);
-  });
-  const [mealType, setMealType] = useState<MealCategory>(() => detectMealType());
+  // "Under $15" defaults ON for Lunch — the default view IS the wedge.
+  // The first render must be clock-independent: the homepage HTML is
+  // prerendered (revalidate 3600), so a server render at 2:58 PM ("lunch")
+  // hydrating at 3:01 PM ("coffee") left aria-pressed="true" in the DOM while
+  // state said off — the chip looked on, wasn't, and the first tap did
+  // nothing. Start from the lunch default everywhere; the mount effect below
+  // applies the visitor's real meal band.
+  const [activeChips, setActiveChips] = useState<Set<ChipId>>(() => new Set<ChipId>(["high-protein", "under-15"]));
+  const [mealType, setMealType] = useState<MealCategory>("lunch");
 
   const [allSpots, setAllSpots] = useState<ResultSpot[]>([]);
   // Liveness-gated venues (permanently/temporarily closed, unverified-stale,
@@ -358,8 +360,15 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
       // No persisted location: only NOW may the default-origin fallback fetch.
       setCoords(DEFAULT_ORIGIN);
     }
-    const cachedMeal = readCachedMeal();
-    if (cachedMeal) setMealType(cachedMeal);
+    const clockMeal = detectMealType();
+    setMealType(readCachedMeal() ?? clockMeal);
+    if (clockMeal !== "lunch") {
+      setActiveChips(prev => {
+        const next = new Set(prev);
+        next.delete("under-15");
+        return next;
+      });
+    }
 
     // Live sync: setting a location on /eat-smart (or anywhere) updates here too
     return subscribeLocation((loc) => {

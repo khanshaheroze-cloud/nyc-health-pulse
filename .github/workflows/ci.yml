@@ -30,11 +30,38 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Public-data responses (NYC Open Data, CDC, Census, AirNow...) are cached
+      # across runs so feed outages don't fail unrelated PRs and every page in
+      # a run sees the same data. See tests/ci/fetch-cache.cjs. The key rotates
+      # weekly: the first run of a week refreshes from live feeds (falling back
+      # to last week's copy on failure), later runs replay the cache.
+      - name: Fetch-cache week
+        id: fetch-cache-week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore public-data fetch cache
+        id: fetch-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-fetch-cache
+          key: fetch-cache-${{ steps.fetch-cache-week.outputs.week }}
+          restore-keys: fetch-cache-
+
+      - name: Enable fetch cache
+        run: |
+          echo "FETCH_CACHE_DIR=${{ github.workspace }}/.ci-fetch-cache" >> "$GITHUB_ENV"
+          echo "FETCH_CACHE_MODE=${{ steps.fetch-cache.outputs.cache-hit == 'true' && 'replay' || 'refresh' }}" >> "$GITHUB_ENV"
+          echo "cache entries restored: $(ls .ci-fetch-cache 2>/dev/null | wc -l)"
+
       - name: Type check
         run: pnpm exec tsc --noEmit
 
+      # NODE_OPTIONS can't go through $GITHUB_ENV (Actions blocks it), so the
+      # fetch-cache preload is set per step on the two that run Next.
       - name: Build
         run: pnpm run build
+        env:
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci/fetch-cache.cjs
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install chromium --with-deps
@@ -46,6 +73,14 @@ jobs:
         run: pnpm exec playwright test --project=chromium --project=mobile
         env:
           CI: "true"
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci/fetch-cache.cjs
+
+      - name: Save public-data fetch cache
+        if: always() && steps.fetch-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-fetch-cache
+          key: fetch-cache-${{ steps.fetch-cache-week.outputs.week }}
 
       - uses: actions/upload-artifact@v4
         if: failure()

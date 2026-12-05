@@ -48,3 +48,6 @@ next-env.d.ts
 .vercel
 
 test-results/
+
+# CI public-data fetch cache (tests/ci/fetch-cache.cjs)
+.ci-fetch-cache/
