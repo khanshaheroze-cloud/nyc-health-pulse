@@ -13,7 +13,7 @@
     "test": "playwright test --project=chromium --project=mobile",
     "smoke:live": "node scripts/postdeploy-smoke.mjs",
     "deploy:prod": "vercel --prod --force && node scripts/postdeploy-smoke.mjs",
-    "test:data": "playwright test tests/curated-picks.spec.ts tests/venue-normalize.spec.ts --project=chromium"
+    "test:data": "playwright test tests/curated-picks.spec.ts tests/venue-normalize.spec.ts tests/meal-ranking.spec.ts --project=chromium"
   },
   "dependencies": {
     "@capacitor/android": "^8.2.0",

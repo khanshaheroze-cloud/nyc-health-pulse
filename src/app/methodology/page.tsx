@@ -34,7 +34,14 @@ const COMPONENTS = [
   {
     name: "Fiber density",
     points: "0–18",
-    detail: "Fiber per 100 calories: ≥2.5% earns 18, stepping down through 1.5%, 0.8%, and 0.4%.",
+    detail:
+      "Grams of fiber per 100 calories: ≥2.5g earns 18, stepping down through 1.5g, 0.8g, and 0.4g. Chains publish fiber. For independent spots without a published value we estimate it from the dish's ingredients (beans, whole grains, vegetables) and the card says \"est.\" Fiber is our second priority after protein and calories, and cards flag 8g+ as high fiber.",
+  },
+  {
+    name: "Fat balance",
+    points: "−4 to +4",
+    detail:
+      "Share of calories from fat, when we know it: ≤30% earns 4, ≤40% earns 2, above 45% costs 4. Normal-to-slightly-low fat is the goal, not zero fat, so this weighs less than protein, calories and fiber.",
   },
   {
     name: "Calorie reasonableness",
@@ -86,7 +93,9 @@ export default function MethodologyPage() {
         <strong className="text-text">The under-$15 anchor.</strong> The default venue ranking adds the
         price wedge on top of PulseScore: orders estimated at $15 or less (or venues in the $/$$ band when
         the exact order price is unknown) get +8 ranking points, and $$$ venues get −8. Sorting by
-        Protein, Calories, Distance, or Protein per $ bypasses the anchor. Every card shows the estimated
+        Protein, Calories, Distance, or Protein per $ bypasses the anchor. Protein per $ is grams of
+        protein divided by the estimated order price; when only a price band is known we use the band&apos;s
+        midpoint to sort. Every card shows the estimated
         order price — an exact &ldquo;~$11&rdquo; when we know it, a &ldquo;~$10–15&rdquo; band when we don&apos;t. Price is
         never hidden.
       </p>

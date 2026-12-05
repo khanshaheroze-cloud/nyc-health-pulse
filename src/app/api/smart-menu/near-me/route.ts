@@ -12,6 +12,7 @@ import { chainHours, parseVerifiedHours, evaluateOpen, hoursChip, type OpenState
 import { orderPicks, applyCalDisplayRule } from "@/lib/pickRanking";
 import { isDessertBrand, classifyBar, barChipLabel, isAllowlistedFoodBar } from "@/lib/venuePolicy";
 import { chainTypicalPrice } from "@/lib/chainPrices";
+import { scoreMeal, estimateFiber, proteinPerDollar } from "@/lib/mealRanking";
 import { getPlacesProvider, placesCallsToday } from "@/lib/places";
 import { computeLiveness, livenessLabel, RANKED_EXCLUDED_LIVENESS, type Liveness } from "@/lib/liveness";
 import { fetchCommunityClosed, isCommunityClosed } from "@/lib/communityClosed";
@@ -63,44 +64,37 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// Scoring lives in src/lib/mealRanking.ts (owner priority: protein + low cal,
+// then fiber, then fat). Chains carry published fiber/fat/sodium/sugar.
 function pulseScore(item: ChainMenuItem): number {
-  let score = 0;
-  const ratio = item.protein > 0 ? item.cal / item.protein : Infinity;
-  if (ratio <= 7) score += 55;
-  else if (ratio <= 10) score += 50;
-  else if (ratio <= 14) score += 43;
-  else if (ratio <= 18) score += 32;
-  else if (ratio <= 25) score += 20;
-  else if (ratio <= 35) score += 12;
+  return scoreMeal({
+    cal: item.cal,
+    protein: item.protein,
+    fiber: item.fiber ?? null,
+    fat: item.fat ?? null,
+    sodium: item.sodium ?? null,
+    sugar: item.sugar ?? null,
+  });
+}
 
-  if (item.protein >= 40) score += 15;
-  else if (item.protein >= 30) score += 12;
-  else if (item.protein >= 20) score += 6;
-  else if (item.protein >= 10) score += 3;
-
-  if (item.fiber != null && item.cal > 0) {
-    const fiberPer100 = (item.fiber / item.cal) * 100;
-    if (fiberPer100 >= 2.5) score += 18;
-    else if (fiberPer100 >= 1.5) score += 14;
-    else if (fiberPer100 >= 0.8) score += 10;
-    else if (fiberPer100 >= 0.4) score += 4;
-  }
-
-  if (item.cal <= 300) score += 15;
-  else if (item.cal <= 450) score += 12;
-  else if (item.cal <= 600) score += 8;
-  else if (item.cal <= 800) score += 4;
-
-  if (item.sodium > 1800) score -= 6;
-  else if (item.sodium > 1500) score -= 3;
-  else if (item.sodium > 1200) score -= 1;
-
-  const addedSugar = item.sugar ?? 0;
-  if (addedSugar > 20) score -= 6;
-  else if (addedSugar > 12) score -= 3;
-  else if (addedSugar > 6) score -= 1;
-
-  return Math.max(0, Math.min(100, score));
+/** Template / bodega / cafe pick → TopPick. Fiber is a name-based estimate and
+ *  flagged as such; fat is unknown (neutral in scoring, 0 on the wire as before). */
+function genericTopPick(p: GenericPick, id: string): TopPick {
+  const fiber = estimateFiber(p.name, p.description);
+  const estPrice = p.estimatedPrice ?? null;
+  return {
+    id,
+    name: p.name,
+    calories: p.cal,
+    protein: p.protein,
+    carbs: 0,
+    fat: 0,
+    fiber,
+    fiberEstimated: true,
+    pulseScore: scoreMeal({ cal: p.cal, protein: p.protein, fiber }),
+    estPrice,
+    proteinPerDollar: proteinPerDollar(p.protein, estPrice),
+  };
 }
 
 // Brand matching lives in src/lib/venue-normalize.ts (canonicalBrand) — one
@@ -225,9 +219,13 @@ interface TopPick {
   carbs: number;
   fat: number;
   fiber: number;
+  /** True when fiber is a name-based estimate (templates, unverified items) */
+  fiberEstimated?: boolean;
   pulseScore: number;
   /** Estimated price of this order in dollars; null = unknown (UI shows the ~$ band) */
   estPrice: number | null;
+  /** Grams of protein per dollar of estPrice; null when price is unknown */
+  proteinPerDollar?: number | null;
   /** True when this brand has nothing under the 600-cal display target — the
    *  UI labels it instead of silently showing a 780-cal "top pick" */
   overCalTarget?: boolean;
@@ -412,11 +410,13 @@ export async function GET(req: NextRequest) {
                 carbs: item.carbs,
                 fat: item.fat,
                 fiber: item.fiber ?? 0,
+                fiberEstimated: false,
                 pulseScore: ps,
                 // Brand-level typical-price band (src/data/chain-prices.json):
                 // every ranked card shows a price and the under-$15 cap logic
                 // covers chains (round 5 — null exempted them).
                 estPrice: chainTypicalPrice(chainSlug),
+                proteinPerDollar: proteinPerDollar(item.protein, chainTypicalPrice(chainSlug)),
               },
               strict,
             };
@@ -501,25 +501,31 @@ export async function GET(req: NextRequest) {
           // PulseScore first (the card's stated ranking), the in-person
           // isRecommended flag breaks ties. Headline must still be a meal.
           const rankedPicks = [...vv.menuItems]
-            .map((m, i) => ({
-              id: `${vv.slug}-verified-${i}`,
-              name: m.name,
-              calories: m.calories ?? 0,
-              protein: m.protein ?? 0,
-              carbs: m.carbs ?? 0,
-              fat: m.fat ?? 0,
-              fiber: 0,
-              pulseScore: pulseScore({
+            .map((m, i) => {
+              // Walk-in fiber when recorded; otherwise a flagged name estimate
+              const fiberKnown = m.fiber != null;
+              const fiber = fiberKnown ? (m.fiber as number) : estimateFiber(m.name);
+              return {
+                id: `${vv.slug}-verified-${i}`,
                 name: m.name,
-                cal: m.calories ?? 0,
+                calories: m.calories ?? 0,
                 protein: m.protein ?? 0,
-                fat: m.fat ?? 0,
                 carbs: m.carbs ?? 0,
-                sodium: m.sodium ?? 0,
-              } as ChainMenuItem),
-              estPrice: m.price,
-              _rec: m.isRecommended,
-            }))
+                fat: m.fat ?? 0,
+                fiber,
+                fiberEstimated: !fiberKnown,
+                pulseScore: scoreMeal({
+                  cal: m.calories ?? 0,
+                  protein: m.protein ?? 0,
+                  fiber,
+                  fat: m.fat,
+                  sodium: m.sodium,
+                }),
+                estPrice: m.price,
+                proteinPerDollar: proteinPerDollar(m.protein ?? 0, m.price),
+                _rec: m.isRecommended,
+              };
+            })
             .sort((a, b) => b.pulseScore - a.pulseScore || Number(b._rec) - Number(a._rec))
             .map(({ _rec, ...rest }) => rest);
           const vvPicks: TopPick[] = orderPicks(applyCalDisplayRule(rankedPicks), meal as MealCategory).slice(0, 3);
@@ -584,17 +590,7 @@ export async function GET(req: NextRequest) {
         // not Pasta 45; Tamashii must never headline Edamame).
         const topPicks: TopPick[] = orderPicks(
           applyCalDisplayRule(
-            filteredPicks.map((p, i) => ({
-              id: `${template.cuisineKey}-generic-${seed}-${i}`,
-              name: p.name,
-              calories: p.cal,
-              protein: p.protein,
-              carbs: 0,
-              fat: 0,
-              fiber: 0,
-              pulseScore: p.protein >= 30 ? 80 : p.protein >= 20 ? 65 : p.protein >= 10 ? 45 : 30,
-              estPrice: p.estimatedPrice ?? null,
-            })),
+            filteredPicks.map((p, i) => genericTopPick(p, `${template.cuisineKey}-generic-${seed}-${i}`)),
           ),
           meal as MealCategory,
         );
@@ -691,17 +687,7 @@ export async function GET(req: NextRequest) {
         const bPicks = filterGenericPicks(bodegaTemplate.picks, meal, bodegaTemplate.category, bSeed);
         const bTop: TopPick[] = orderPicks(
           applyCalDisplayRule(
-            bPicks.map((p, i) => ({
-              id: `bodega-${place.placeId}-${i}`,
-              name: p.name,
-              calories: p.cal,
-              protein: p.protein,
-              carbs: 0,
-              fat: 0,
-              fiber: 0,
-              pulseScore: p.protein >= 30 ? 80 : p.protein >= 20 ? 65 : p.protein >= 10 ? 45 : 30,
-              estPrice: p.estimatedPrice ?? null,
-            })),
+            bPicks.map((p, i) => genericTopPick(p, `bodega-${place.placeId}-${i}`)),
           ),
           meal as MealCategory,
         );
@@ -958,17 +944,7 @@ export async function GET(req: NextRequest) {
               const cfPicks = filterGenericPicks(foodTemplate.picks, meal, foodTemplate.category, cfSeed);
               v.topPicks = orderPicks(
                 applyCalDisplayRule(
-                  cfPicks.map((p, i) => ({
-                    id: `cafe-food-${cfSeed}-${i}`,
-                    name: p.name,
-                    calories: p.cal,
-                    protein: p.protein,
-                    carbs: 0,
-                    fat: 0,
-                    fiber: 0,
-                    pulseScore: p.protein >= 30 ? 80 : p.protein >= 20 ? 65 : p.protein >= 10 ? 45 : 30,
-                    estPrice: p.estimatedPrice ?? null,
-                  })),
+                  cfPicks.map((p, i) => genericTopPick(p, `cafe-food-${cfSeed}-${i}`)),
                 ),
                 meal as MealCategory,
               );

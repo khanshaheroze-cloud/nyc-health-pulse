@@ -226,7 +226,7 @@ export default function RootLayout({
 
                 {/* NYC Health Data */}
                 <div>
-                  <p className="text-[11px] font-bold tracking-[1.5px] uppercase text-muted mb-3">NYC Health Data</p>
+                  <p className="text-[11px] font-bold tracking-[1.5px] uppercase text-muted mb-3">Neighborhood health</p>
                   <div className="flex flex-col gap-2">
                     {[
                       { href: "/air-quality", label: "Air Quality" },
