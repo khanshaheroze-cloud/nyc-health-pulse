@@ -8,13 +8,31 @@ export function getMapboxToken(): string {
   return MAPBOX_TOKEN;
 }
 
-export async function fetchWithRetry(url: string, tag: string, retries = MAX_RETRIES): Promise<any> {
+export interface FetchOptions {
+  /** Per-attempt timeout. Defaults to API_TIMEOUT_MS. */
+  timeoutMs?: number;
+  /**
+   * Best-effort lookup (elevation, crash counts, air quality). When true, a
+   * timeout or rate limit returns null so the caller can fall back to a
+   * default score, instead of throwing a RouteError that fails the whole
+   * route request.
+   */
+  optional?: boolean;
+}
+
+export async function fetchWithRetry(
+  url: string, tag: string, retries = MAX_RETRIES, opts: FetchOptions = {},
+): Promise<any> {
+  const { timeoutMs = API_TIMEOUT_MS, optional = false } = opts;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
 
       if (res.status === 429) {
-        if (attempt === retries) throw new RouteError("MAPBOX_RATE_LIMIT");
+        if (attempt === retries) {
+          if (optional) return null;
+          throw new RouteError("MAPBOX_RATE_LIMIT");
+        }
         await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
         continue;
       }
@@ -29,9 +47,14 @@ export async function fetchWithRetry(url: string, tag: string, retries = MAX_RET
     } catch (error: unknown) {
       if (error instanceof RouteError) throw error;
       const msg = error instanceof Error ? error.message : String(error);
-      console.error(`[mapbox/${tag}] attempt ${attempt + 1}: ${msg}`);
+      if (optional) {
+        // Expected now and then from slow public APIs; the caller falls back.
+        console.warn(`[mapbox/${tag}] attempt ${attempt + 1} (optional): ${msg}`);
+      } else {
+        console.error(`[mapbox/${tag}] attempt ${attempt + 1}: ${msg}`);
+      }
       if (msg.includes("TimeoutError") || msg.includes("aborted") || msg.includes("timeout")) {
-        if (attempt === retries) throw new RouteError("MAPBOX_TIMEOUT");
+        if (attempt === retries && !optional) throw new RouteError("MAPBOX_TIMEOUT");
       }
       if (attempt === retries) return null;
     }

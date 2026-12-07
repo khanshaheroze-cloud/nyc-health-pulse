@@ -37,7 +37,7 @@ export async function GET() {
             </div>
             <span style={{ fontSize: 11, fontWeight: 700, color: "#EE352E" }}>Bronx</span>
           </div>
-          <div style={{ background: "#fff", border: "2px solid #f07070", borderRadius: 100, padding: "4px 12px" }}>
+          <div style={{ background: "#fff", border: "2px solid #f07070", borderRadius: 100, padding: "4px 12px", display: "flex" }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: "#f07070" }}>HIGH RISK</span>
           </div>
         </div>
@@ -54,7 +54,7 @@ export async function GET() {
         </div>
 
         {/* Health snapshot */}
-        <div style={{ background: "#fff", border: "1px solid #E8E4DE", borderRadius: 14, padding: "16px", marginBottom: 12 }}>
+        <div style={{ background: "#fff", border: "1px solid #E8E4DE", borderRadius: 14, padding: "16px", marginBottom: 12, display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#1A1D1A", marginBottom: 14 }}>Health Snapshot</div>
           {[
             { label: "Life Expectancy", value: "77.7 yrs", pct: 68, color: "#6B9E7A" },
@@ -66,7 +66,7 @@ export async function GET() {
           ].map(({ label, value, pct, color }) => (
             <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
               <span style={{ fontSize: 10, color: "#5C635C", width: 80 }}>{label}</span>
-              <div style={{ flex: 1, height: 8, background: "#E8E4DE", borderRadius: 4, overflow: "hidden" }}>
+              <div style={{ flex: 1, height: 8, background: "#E8E4DE", borderRadius: 4, overflow: "hidden", display: "flex" }}>
                 <div style={{ width: `${pct}%`, height: "100%", background: color, borderRadius: 4 }} />
               </div>
               <span style={{ fontSize: 10, fontWeight: 600, color: "#1A1D1A", width: 60, textAlign: "right" }}>{value}</span>
@@ -81,7 +81,7 @@ export async function GET() {
             { label: "OVERDOSE RATE", value: "42.8", sub: "per 100K", color: "#f5c542" },
             { label: "PRETERM BIRTH", value: "10.2%", sub: "of live births", color: "#f472b6" },
           ].map(({ label, value, sub, color }) => (
-            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "10px 12px", position: "relative", overflow: "hidden" }}>
+            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "10px 12px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: color, borderRadius: "12px 12px 0 0" }} />
               <div style={{ fontSize: 7, fontWeight: 700, color: "#5C635C", letterSpacing: 1, marginBottom: 4, marginTop: 2 }}>{label}</div>
               <div style={{ fontSize: 18, fontWeight: 700, color, marginBottom: 1 }}>{value}</div>
@@ -91,7 +91,7 @@ export async function GET() {
         </div>
 
         {/* Context card */}
-        <div style={{ background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px" }}>
+        <div style={{ background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "#1A1D1A", marginBottom: 6 }}>Why This Matters</div>
           <div style={{ fontSize: 9, color: "#5C635C", lineHeight: 1.5 }}>
             Hunts Point–Mott Haven has the highest asthma ED rates and poverty in NYC. Environmental burden from highways, waste facilities, and food deserts compounds health disparities.
@@ -99,7 +99,7 @@ export async function GET() {
         </div>
 
         {/* Footer */}
-        <div style={{ textAlign: "center", marginTop: "auto", paddingTop: 12 }}>
+        <div style={{ textAlign: "center", marginTop: "auto", paddingTop: 12, display: "flex", justifyContent: "center" }}>
           <span style={{ fontSize: 9, color: "#6B716B" }}>pulsenyc.app · 42 neighborhood health profiles</span>
         </div>
       </div>
