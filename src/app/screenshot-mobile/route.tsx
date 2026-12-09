@@ -22,7 +22,7 @@ export async function GET() {
           <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(145deg,#4A7C59,#3A6347)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <span style={{ color: "#fff", fontSize: 18, fontWeight: 900 }}>P</span>
           </div>
-          <div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontSize: 22, fontWeight: 900, color: "#1A1D1A" }}>Pulse NYC</div>
             <div style={{ fontSize: 11, color: "#5C635C" }}>Public Health Dashboard</div>
           </div>
@@ -41,7 +41,7 @@ export async function GET() {
             { label: "AIR QUALITY", value: "6.66", sub: "μg/m³ PM2.5", color: "#6B9E7A" },
             { label: "COVID HOSP", value: "1,763", sub: "90-day total", color: "#5b9cf5" },
           ].map(({ label, value, sub, color }) => (
-            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", position: "relative", overflow: "hidden" }}>
+            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: color, borderRadius: "12px 12px 0 0" }} />
               <div style={{ fontSize: 8, fontWeight: 700, color: "#5C635C", letterSpacing: 1, marginBottom: 4, marginTop: 2 }}>{label}</div>
               <div style={{ fontSize: 22, fontWeight: 700, color, marginBottom: 2 }}>{value}</div>
@@ -54,7 +54,7 @@ export async function GET() {
             { label: "FOOD VIOLATIONS", value: "990", sub: "critical · 30 days", color: "#a78bfa" },
             { label: "WATER SAFETY", value: "99.9%", sub: "samples clean", color: "#22d3ee" },
           ].map(({ label, value, sub, color }) => (
-            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", position: "relative", overflow: "hidden" }}>
+            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: color, borderRadius: "12px 12px 0 0" }} />
               <div style={{ fontSize: 8, fontWeight: 700, color: "#5C635C", letterSpacing: 1, marginBottom: 4, marginTop: 2 }}>{label}</div>
               <div style={{ fontSize: 22, fontWeight: 700, color, marginBottom: 2 }}>{value}</div>
@@ -88,7 +88,7 @@ export async function GET() {
         </div>
 
         {/* Chart area placeholder */}
-        <div style={{ background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "14px 16px", flex: 1 }}>
+        <div style={{ background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "14px 16px", flex: 1, display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "#1A1D1A", marginBottom: 12 }}>COVID-19 Trend — 12 months</div>
           {/* Simplified bar chart */}
           <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 120 }}>
@@ -104,7 +104,7 @@ export async function GET() {
         </div>
 
         {/* Bottom tagline */}
-        <div style={{ textAlign: "center", marginTop: 14 }}>
+        <div style={{ textAlign: "center", marginTop: 14, display: "flex", justifyContent: "center" }}>
           <span style={{ fontSize: 9, color: "#6B716B" }}>pulsenyc.app · 25+ live APIs from official city data</span>
         </div>
       </div>

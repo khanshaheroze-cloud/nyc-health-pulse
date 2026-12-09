@@ -21,7 +21,7 @@ export async function GET() {
           <div style={{ width: 44, height: 44, borderRadius: "50%", background: "linear-gradient(145deg,#4A7C59,#3A6347)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <span style={{ color: "#fff", fontSize: 22, fontWeight: 900 }}>P</span>
           </div>
-          <div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontSize: 28, fontWeight: 900, color: "#1A1D1A" }}>Pulse NYC</div>
             <div style={{ fontSize: 12, color: "#5C635C" }}>Public health intelligence across all five boroughs · 25+ live APIs from NYC DOHMH, CDC, Census & more</div>
           </div>
@@ -44,7 +44,7 @@ export async function GET() {
             { label: "RAT ACTIVITY",          value: "18.4%", sub: "active per 1K inspected", color: "#f59e42", tag: "LIVE" },
             { label: "OBESITY RATE",          value: "27.1%", sub: "NYC adults · CDC PLACES", color: "#f07070", tag: "2023" },
           ].map(({ label, value, sub, color, tag }) => (
-            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", position: "relative" }}>
+            <div key={label} style={{ flex: 1, background: "#fff", border: "1px solid #E8E4DE", borderRadius: 12, padding: "12px 14px", position: "relative", display: "flex", flexDirection: "column" }}>
               <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: color, borderRadius: "12px 12px 0 0" }} />
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, marginTop: 2 }}>
                 <span style={{ fontSize: 7.5, fontWeight: 700, color: "#5C635C", letterSpacing: 1 }}>{label}</span>
@@ -102,7 +102,7 @@ export async function GET() {
                   ].map(({ name, val, color }) => (
                     <div key={name} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span style={{ fontSize: 9, color: "#5C635C", width: 56 }}>{name}</span>
-                      <div style={{ flex: 1, height: 10, background: "#E8E4DE", borderRadius: 5, overflow: "hidden" }}>
+                      <div style={{ flex: 1, height: 10, background: "#E8E4DE", borderRadius: 5, overflow: "hidden", display: "flex" }}>
                         <div style={{ width: `${val * 2.5}%`, height: "100%", background: color, borderRadius: 5 }} />
                       </div>
                       <span style={{ fontSize: 9, color: "#1A1D1A", fontWeight: 600, width: 24 }}>{val}%</span>
@@ -128,19 +128,19 @@ export async function GET() {
               "Air Quality Alert: Ozone Levels Expected to Rise This Weekend",
               "New Report: Bronx Leads City in Heat-Related ER Visits This Summer",
             ].map((h, i) => (
-              <div key={i} style={{ borderTop: i > 0 ? "1px solid #E8E4DE" : "none", paddingTop: i > 0 ? 8 : 0 }}>
-                <div style={{ fontSize: 8, color: "#6B716B", marginBottom: 3 }}>NYC DOHMH · {i + 1}h ago</div>
+              <div key={i} style={{ borderTop: i > 0 ? "1px solid #E8E4DE" : "none", paddingTop: i > 0 ? 8 : 0, display: "flex", flexDirection: "column" }}>
+                <div style={{ fontSize: 8, color: "#6B716B", marginBottom: 3 }}>{`NYC DOHMH · ${i + 1}h ago`}</div>
                 <div style={{ fontSize: 10, color: "#1A1D1A", lineHeight: 1.4 }}>{h}</div>
               </div>
             ))}
-            <div style={{ marginTop: "auto", borderTop: "1px solid #E8E4DE", paddingTop: 8 }}>
+            <div style={{ marginTop: "auto", borderTop: "1px solid #E8E4DE", paddingTop: 8, display: "flex" }}>
               <span style={{ fontSize: 8, color: "#6B716B" }}>Via Google News · refreshes every 30 min</span>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div style={{ textAlign: "center", marginTop: 10 }}>
+        <div style={{ textAlign: "center", marginTop: 10, display: "flex", justifyContent: "center" }}>
           <span style={{ fontSize: 9, color: "#6B716B" }}>pulsenyc.app · Data from NYC DOHMH, CDC, U.S. Census, EPA · Updated continuously</span>
         </div>
       </div>

@@ -3,6 +3,8 @@ import { fetchWithRetry } from "@/lib/mapbox/client";
 import { scoreGeneratedRoute } from "@/lib/runScoring";
 import type { ScoreBreakdown, SceneryDetail, ParkPoint, DirectionStep, OptimizeFactor, ConstructedRoute, ScoredRoute, Coordinate } from "./types";
 
+const ELEVATION_TIMEOUT_MS = 4000;
+
 function isNearMajorParkCentroid(lat: number, lng: number): boolean {
   return MAJOR_PARK_CENTROIDS.some(
     (p) => Math.abs(lat - p.lat) < PARK_CENTROID_THRESHOLD_DEG && Math.abs(lng - p.lng) < PARK_CENTROID_THRESHOLD_DEG,
@@ -18,7 +20,7 @@ function isInMajorPark(lat: number, lng: number): boolean {
 export async function scoreAirQuality(): Promise<number> {
   const data = await fetchWithRetry(
     "https://data.cityofnewyork.us/resource/c3uy-2p5r.json?$limit=1&$order=start_date DESC",
-    "aqi", 1,
+    "aqi", 1, { optional: true },
   );
   if (data?.[0]?.mean_mcg_m3) {
     const val = parseInt(data[0].mean_mcg_m3);
@@ -28,7 +30,7 @@ export async function scoreAirQuality(): Promise<number> {
   if (key) {
     const airData = await fetchWithRetry(
       `https://www.airnowapi.org/aq/observation/zipCode/current/?format=application/json&zipCode=10001&distance=25&API_KEY=${key}`,
-      "airnow", 1,
+      "airnow", 1, { optional: true },
     );
     if (airData?.[0]?.AQI) {
       return Math.round(Math.max(0, Math.min(25, 25 - airData[0].AQI / 4)));
@@ -55,7 +57,7 @@ export async function scoreSafety(routeCoords: [number, number][], distMi: numbe
 
   const data = await fetchWithRetry(
     `https://data.cityofnewyork.us/resource/h9gi-nx95.json?$where=within_circle(location,${centerLat},${centerLng},${radius}) AND crash_date>'${dateStr}' AND (number_of_pedestrians_injured>0 OR number_of_cyclist_injured>0)&$select=count(*) as cnt&$limit=1`,
-    "safety", 1,
+    "safety", 1, { optional: true },
   );
 
   const crashes = parseInt(data?.[0]?.cnt ?? "0", 10);
@@ -95,7 +97,9 @@ export async function scoreTerrain(
     samples.map(async ([lng, lat]) => {
       const data = await fetchWithRetry(
         `https://epqs.nationalmap.gov/v1/json?x=${lng}&y=${lat}&units=Feet&wkid=4326`,
-        "elevation", 1,
+        // USGS EPQS is slow under load and terrain is a nice-to-have: one
+        // short try, and a miss just means the default terrain score.
+        "elevation", 0, { optional: true, timeoutMs: ELEVATION_TIMEOUT_MS },
       );
       if (data?.value !== undefined) {
         const v = parseFloat(data.value);
