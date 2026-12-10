@@ -22,9 +22,9 @@ import { getVerifiedVenues, getMenuVerifiedVenues } from "@/lib/verifiedVenues";
 // deploy loudly if the live HTML still shows a hand-typed proof line.
 export const revalidate = 3600;
 
-const WEDGE_TITLE = "PulseNYC — Healthy food under $15 near you, right now";
+const WEDGE_TITLE = "PulseNYC — Healthy, high-protein food near you, right now";
 const WEDGE_DESCRIPTION =
-  "The 5 best macro-friendly meals under $15, within a 10-minute walk — with exactly what to order. Live DOHMH grades, real macros, and subway-stop-aware search across NYC.";
+  "The 5 best macro-friendly meals within a 10-minute walk, at the price you pick — with exactly what to order. Live DOHMH grades, real macros, and subway-stop-aware search across NYC.";
 
 export const metadata: Metadata = {
   title: WEDGE_TITLE,

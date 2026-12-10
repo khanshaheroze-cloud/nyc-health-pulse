@@ -21,7 +21,8 @@ export type FunnelEvent =
   | "directions_click"
   | "i_ate_this"
   | "map_pin_click" // the one map (Dec 2026): pin → quick card
-  | "map_card_details"; // quick card → full menu & picks
+  | "map_card_details" // quick card → full menu & picks
+  | "filter_toggle"; // High protein / Lighter / Quick / Open now / price cap (Dec 2026 filter rebuild)
 
 /** UTM source passthrough: utm_source wins, else the explicit source, else direct */
 function resolveSource(explicit?: string): string {

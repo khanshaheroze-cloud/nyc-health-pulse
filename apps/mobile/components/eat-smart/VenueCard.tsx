@@ -9,7 +9,7 @@ import { memo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { colors, fonts, radius, tabularNums } from "../../theme/tokens";
 import { Chip } from "../ui/Chip";
-import { orderPriceLabel, formatWalk } from "../../lib/results";
+import { orderPriceLabel, tierLabel, formatWalk } from "../../lib/results";
 import type { ApiRestaurant } from "../../lib/types";
 
 function hoursTone(tone: "open" | "closed" | "unknown"): "hours-open" | "hours-closed" | "hours-unknown" {
@@ -84,7 +84,7 @@ export const VenueCard = memo(function VenueCard({
             accessibilityLabel="Licensed by New York State Agriculture and Markets, no city letter grade"
           />
         ) : null}
-        <Chip tone="price" label={venue.priceTier} />
+        <Chip tone="price" label={tierLabel(venue)} />
         {venue.hoursChip && <Chip tone={hoursTone(venue.hoursChip.tone)} label={venue.hoursChip.label} />}
         {fits && fitsCalLeft != null && (
           <Chip tone="fits" label={`✓ Fits your day — ${fitsCalLeft.toLocaleString()} cal left`} />

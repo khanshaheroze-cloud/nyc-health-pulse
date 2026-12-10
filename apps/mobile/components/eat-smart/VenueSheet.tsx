@@ -21,7 +21,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, scoreTone, tabularNums, typography } from "../../theme/tokens";
 import { Chip } from "../ui/Chip";
-import { orderPriceLabel, formatWalk, inspectedLabel } from "../../lib/results";
+import { orderPriceLabel, tierLabel, formatWalk, inspectedLabel } from "../../lib/results";
 import { reportVenueClosed, reportVenueError } from "../../lib/api";
 import { appendLogEntry, pickMacros, type LogSlot } from "../../lib/foodLog";
 import { detectLogSlot } from "../../lib/daypart";
@@ -163,7 +163,7 @@ export function VenueSheet({
                 {venue.grade ? <Chip tone="grade" label={`Grade ${venue.grade}${inspected ? ` · ${inspected}` : ""}`} /> : null}
                 {!venue.grade && venue.source === "places" ? <Chip tone="nys" label="NYS retail food store" /> : null}
                 {venue.hoursChip && <Chip tone={hoursTone(venue.hoursChip.tone)} label={venue.hoursChip.label} />}
-                <Chip tone="price" label={venue.priceTier} />
+                <Chip tone="price" label={tierLabel(venue)} />
                 {venue.verifiedBadge === "verified" && <Chip tone="verified" label="✓ Menu verified" />}
               </View>
 

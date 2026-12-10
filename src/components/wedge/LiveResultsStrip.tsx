@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { formatRelative, formatMonthYear } from "@/lib/freshness";
 import { HIGH_FIBER_G } from "@/lib/mealRanking";
 import { readRemainingMacros, fitsYourDay, type RemainingMacros } from "@/lib/eat-smart/remainingMacros";
+import { TIER_NAMES, TIER_SYMBOLS, type TierCap } from "@/lib/menuFilters";
 
 export type SortKey = "score" | "protein" | "calories" | "distance" | "protein-per-dollar";
 
@@ -26,7 +27,14 @@ export interface ResultSpot {
   topPickFiberEstimated?: boolean;
   /** Grams of protein per dollar of topPickPrice; null when price unknown */
   topPickProteinPerDollar?: number | null;
-  topPicks?: { name: string; calories: number; protein: number; fiber?: number; fiberEstimated?: boolean; pulseScore: number; proteinPerDollar?: number | null; overCalTarget?: boolean }[];
+  topPicks?: { name: string; calories: number; protein: number; fiber?: number; fiberEstimated?: boolean; pulseScore: number; proteinPerDollar?: number | null; overCalTarget?: boolean; estPrice?: number | null; priceTier?: number | null }[];
+  /** Every pick the API sent (up to 6) — the filters choose among these.
+   *  topPicks holds the (up to 3) that pass the active filters. */
+  allPicks?: ResultSpot["topPicks"];
+  /** $ to $$$$ tier of the headline order, relative to its kind of food */
+  topPickTier?: number | null;
+  /** How the headline price was found: item | brand | verified | estimate | band */
+  topPickPriceBasis?: string | null;
   bestDrink?: { name: string; calories: number; protein: number } | null;
   priceRange: number;
   priceTier?: string;
@@ -64,8 +72,10 @@ export interface ResultSpot {
 
 interface LiveResultsStripProps {
   spots: ResultSpot[];
-  /** Over-$15 venues — never inside the promised five, shown under a divider */
+  /** Venues whose orders pass every filter except price — shown under a divider */
   splurgeSpots?: ResultSpot[];
+  /** Any filter or price cap narrowing the list (changes the empty-state hint) */
+  filtersActive?: boolean;
   /** Venues with no coherent picks — never ranked, shown as guidance cards */
   guidanceSpots?: ResultSpot[];
   totalCount: number;
@@ -91,15 +101,21 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "protein-per-dollar", label: "Protein per $" },
 ];
 
-function priceTierFallback(range: number): string {
-  if (range <= 1) return "$";
-  if (range <= 2) return "$$";
-  return "$$$";
+function cardTier(spot: ResultSpot): TierCap {
+  const t = spot.topPickTier;
+  if (t === 1 || t === 2 || t === 3 || t === 4) return t;
+  if (spot.priceRange <= 1) return 2;
+  if (spot.priceRange <= 2) return 3;
+  return 4;
+}
+
+function formatPrice(p: number): string {
+  return Number.isInteger(p) ? String(p) : p.toFixed(2);
 }
 
 // Price is never hidden: exact estimate when known, a ~$ band when not
 function orderPriceLabel(spot: ResultSpot): string {
-  if (spot.topPickPrice != null) return `~$${spot.topPickPrice}`;
+  if (spot.topPickPrice != null) return `~$${formatPrice(spot.topPickPrice)}`;
   if (spot.priceRange <= 1) return "~$5–10";
   if (spot.priceRange <= 2) return "~$10–15";
   return "~$15+";
@@ -278,8 +294,15 @@ function SpotCard({ spot, onSpotClick, remaining }: { spot: ResultSpot; onSpotCl
             NYS retail food store
           </span>
         ) : null}
-        <span className="bg-[#F0EFE8] text-[#1A1A1A] text-[11px] px-2 py-0.5 rounded-full">
-          {spot.priceTier || priceTierFallback(spot.priceRange)}
+        {/* The ORDER's tier, relative to its kind of food (Dec 2026) — not the
+            venue's old $/$$/$$$ band */}
+        <span
+          data-testid="card-price-tier"
+          data-tier={cardTier(spot)}
+          className="bg-[#F0EFE8] text-[#1A1A1A] text-[11px] px-2 py-0.5 rounded-full"
+          title="Compared with what that kind of food usually costs in NYC"
+        >
+          {TIER_SYMBOLS[cardTier(spot)]} · {TIER_NAMES[cardTier(spot)]}
         </span>
         {spot.hoursChip && (
           <span
@@ -300,7 +323,9 @@ function SpotCard({ spot, onSpotClick, remaining }: { spot: ResultSpot; onSpotCl
           <>
             <strong className="text-[#1A1A1A]">Order:</strong> {spot.topPickName}
             <span className="text-[#1A1A1A] font-semibold whitespace-nowrap"> — {orderPriceLabel(spot)}</span>
-            {spot.isGeneric && <span className="text-[11px] text-[#9A9F9A] ml-1">est.</span>}
+            {(spot.isGeneric || (spot.topPickPrice != null && spot.topPickPriceBasis !== "verified" && spot.topPickPriceBasis != null)) && (
+              <span className="text-[11px] text-[#9A9F9A] ml-1" title={spot.topPickPriceBasis === "item" ? "Listed menu price, may have changed" : "Estimated price"}>est.</span>
+            )}
             {spot.topPicks?.[0]?.overCalTarget && (
               <span className="text-[11px] text-[#B06A1E] ml-1">over the 600-cal target</span>
             )}
@@ -317,7 +342,7 @@ function SpotCard({ spot, onSpotClick, remaining }: { spot: ResultSpot; onSpotCl
   );
 }
 
-export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [], guidanceSpots: rawGuidance = [], totalCount, isDefault, locationLabel, loading, mealLabel, onSpotClick, fetchedAt, sortBy = "score", onSortChange, fetchError, onRetry, onEditLocation }: LiveResultsStripProps) {
+export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [], guidanceSpots: rawGuidance = [], filtersActive = false, totalCount, isDefault, locationLabel, loading, mealLabel, onSpotClick, fetchedAt, sortBy = "score", onSortChange, fetchError, onRetry, onEditLocation }: LiveResultsStripProps) {
   const sortLabel = SORT_OPTIONS.find((o) => o.key === sortBy)?.label ?? "PulseScore";
 
   // Render-level safety net (July 6 audit: sort clicks duplicated cards —
@@ -447,11 +472,13 @@ export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [
       {/* Empty state */}
       {!loading && !fetchError && spots.length === 0 && (
         <div className="bg-white border border-[#E6E5DE] rounded-2xl p-6 text-center text-[14px] text-[#6B716B]">
-          No healthy spots open within 10 min walk of {locationLabel}. Try widening the radius.
+          {filtersActive && totalCount > 0
+            ? "No order nearby matches every filter. Try a higher price, or turn off High protein or Lighter."
+            : `No healthy spots open within 10 min walk of ${locationLabel}. Try widening the radius.`}
         </div>
       )}
 
-      {/* The ranked five — under-$15 picks only */}
+      {/* The ranked five — orders that pass every active filter */}
       {!loading && spots.length > 0 && (
         <div data-testid="ranked-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           {spots.map((spot) => (
@@ -467,14 +494,14 @@ export function LiveResultsStrip({ spots: rawSpots, splurgeSpots: rawSplurge = [
         </p>
       )}
 
-      {/* Over-$15 venues never enter the promised five — they live here, under
-          an explicit divider, so the hero's "under $15" stays literally true */}
+      {/* Orders that pass every filter except price never enter the ranked
+          five — they live here, under an explicit divider */}
       {!loading && splurgeSpots.length > 0 && (
         <div data-testid="splurge-section" className="mt-8">
           <div className="flex items-center gap-3 mb-4">
             <span className="h-px flex-1 bg-[#E6E5DE]" />
             <span className="text-[11px] font-bold tracking-[1.5px] uppercase text-[#8A8F8A]">
-              Worth a splurge · over $15
+              Worth a splurge · above your price
             </span>
             <span className="h-px flex-1 bg-[#E6E5DE]" />
           </div>

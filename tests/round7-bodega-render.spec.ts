@@ -57,6 +57,10 @@ test("a Places bodega renders with the NYS label and no fake grade", async ({ pa
     }),
   );
 
+  // The template pick has 20g protein; this test is about the bodega card's
+  // honesty labels, not the High protein filter (25g at lunch), so turn it off.
+  await page.addInitScript(() => localStorage.setItem("pulsenyc:highProtein", "off"));
+
   await page.goto("/");
 
   // The bodega card

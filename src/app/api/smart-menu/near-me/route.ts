@@ -11,7 +11,8 @@ import { getVenueByCamis, badgeState, type BadgeState } from "@/lib/verifiedVenu
 import { chainHours, parseVerifiedHours, evaluateOpen, hoursChip, type OpenState, type VenueHours } from "@/lib/hours";
 import { orderPicks, applyCalDisplayRule } from "@/lib/pickRanking";
 import { isDessertBrand, classifyBar, barChipLabel, isAllowlistedFoodBar } from "@/lib/venuePolicy";
-import { chainTypicalPrice } from "@/lib/chainPrices";
+import { chainPriceFields, priceFields, type PriceBasis } from "@/lib/itemPrices";
+import type { FoodType, PriceTier } from "@/lib/priceTiers";
 import { scoreMeal, estimateFiber, proteinPerDollar } from "@/lib/mealRanking";
 import { getPlacesProvider, placesCallsToday } from "@/lib/places";
 import { computeLiveness, livenessLabel, RANKED_EXCLUDED_LIVENESS, type Liveness } from "@/lib/liveness";
@@ -79,9 +80,10 @@ function pulseScore(item: ChainMenuItem): number {
 
 /** Template / bodega / cafe pick → TopPick. Fiber is a name-based estimate and
  *  flagged as such; fat is unknown (neutral in scoring, 0 on the wire as before). */
-function genericTopPick(p: GenericPick, id: string): TopPick {
+function genericTopPick(p: GenericPick, id: string, category: string, priceRange: number): TopPick {
   const fiber = estimateFiber(p.name, p.description);
-  const estPrice = p.estimatedPrice ?? null;
+  const price = priceFields({ name: p.name, category, price: p.estimatedPrice, basis: "estimate", priceRange });
+  const estPrice = price.estPrice;
   return {
     id,
     name: p.name,
@@ -94,6 +96,11 @@ function genericTopPick(p: GenericPick, id: string): TopPick {
     pulseScore: scoreMeal({ cal: p.cal, protein: p.protein, fiber }),
     estPrice,
     proteinPerDollar: proteinPerDollar(p.protein, estPrice),
+    sodium: null,
+    sugar: null,
+    foodType: price.foodType,
+    priceTier: price.priceTier,
+    priceBasis: price.priceBasis,
   };
 }
 
@@ -147,17 +154,15 @@ function hashStr(s: string): number {
   return Math.abs(h);
 }
 
-// Every generic template is a $/$$ venue feeding an under-$15 product: a
-// template pick priced over $15 can never headline (July 5 audit: "$16 est."
-// rendered 400px under the "under $15" hero). Coherent picks under the cap
-// are always preferred; if none survive, the card falls back to guidance.
-const TEMPLATE_PRICE_CAP = 15;
+// Dec 2026: the flat $15 cap on template picks is gone. Every pick now
+// carries a $ to $$$$ tier relative to its kind of food, and the client's
+// "Up to" price control decides what ranks (a pricier pick moves to "Worth a
+// splurge" instead of vanishing).
 
 function filterGenericPicks(picks: GenericPick[], meal: string, category: string, seed: number = 0): GenericPick[] {
   const activeMeal = meal as MealCategory;
   const catKey = category.toLowerCase();
   const scored = picks
-    .filter(p => p.estimatedPrice == null || p.estimatedPrice <= TEMPLATE_PRICE_CAP)
     .filter(p => applyMealGuards(p.name, p.protein, p.cal, activeMeal, catKey))
     .map(p => {
       const inferred = inferMealType(p.name, undefined, category);
@@ -229,6 +234,16 @@ interface TopPick {
   /** True when this brand has nothing under the 600-cal display target — the
    *  UI labels it instead of silently showing a 780-cal "top pick" */
   overCalTarget?: boolean;
+  /** mg; null = unknown (the Lighter filter lets unknowns pass) */
+  sodium?: number | null;
+  /** g; null = unknown */
+  sugar?: number | null;
+  /** What kind of food this order is — the tier compares against its NYC norm */
+  foodType: FoodType;
+  /** 1 = $ very cheap … 4 = $$$$ pricier, relative to foodType (src/lib/priceTiers.ts) */
+  priceTier: PriceTier;
+  /** How the price was found: listed item, brand typical, verified, template estimate, or band only */
+  priceBasis: PriceBasis;
 }
 
 interface ApiResult {
@@ -412,11 +427,15 @@ export async function GET(req: NextRequest) {
                 fiber: item.fiber ?? 0,
                 fiberEstimated: false,
                 pulseScore: ps,
-                // Brand-level typical-price band (src/data/chain-prices.json):
-                // every ranked card shows a price and the under-$15 cap logic
-                // covers chains (round 5 — null exempted them).
-                estPrice: chainTypicalPrice(chainSlug),
-                proteinPerDollar: proteinPerDollar(item.protein, chainTypicalPrice(chainSlug)),
+                sodium: item.sodium ?? null,
+                sugar: item.sugar ?? null,
+                // Item-level NYC price when listed (src/data/chain-item-prices.json),
+                // the brand's typical price for mains otherwise; tiered against
+                // the kind of food (Dec 2026 filter rebuild).
+                ...(() => {
+                  const pf = chainPriceFields(chainSlug, item.name, chain.category, chain.priceRange);
+                  return { ...pf, proteinPerDollar: proteinPerDollar(item.protein, pf.estPrice) };
+                })(),
               },
               strict,
             };
@@ -436,7 +455,9 @@ export async function GET(req: NextRequest) {
         const candidates = meal === "coffee" || meal === "snack"
           ? scoredAll
           : scoredAll.filter((s) => !BEVERAGE_RE.test(s.name));
-        const scored: TopPick[] = orderPicks(applyCalDisplayRule(candidates), activeMeal).slice(0, 3);
+        // Up to 6 so the client's protein / price / Lighter filters can fall
+        // through to the next-best order; the card still headlines the first.
+        const scored: TopPick[] = orderPicks(applyCalDisplayRule(candidates), activeMeal).slice(0, 6);
         if (scored.length === 0) {
           logExclusion(r.dba, "no coherent meal pick for this tab (chain)");
           continue;
@@ -521,14 +542,16 @@ export async function GET(req: NextRequest) {
                   fat: m.fat,
                   sodium: m.sodium,
                 }),
-                estPrice: m.price,
+                sodium: m.sodium ?? null,
+                sugar: null,
+                ...priceFields({ name: m.name, category: vv.venueType, price: m.price, basis: "verified", priceRange: vv.priceBand ?? 2 }),
                 proteinPerDollar: proteinPerDollar(m.protein ?? 0, m.price),
                 _rec: m.isRecommended,
               };
             })
             .sort((a, b) => b.pulseScore - a.pulseScore || Number(b._rec) - Number(a._rec))
             .map(({ _rec, ...rest }) => rest);
-          const vvPicks: TopPick[] = orderPicks(applyCalDisplayRule(rankedPicks), meal as MealCategory).slice(0, 3);
+          const vvPicks: TopPick[] = orderPicks(applyCalDisplayRule(rankedPicks), meal as MealCategory).slice(0, 6);
 
           const vvHours = parseVerifiedHours(vv.hours);
           const vvState = evaluateOpen(vvHours, when);
@@ -590,7 +613,7 @@ export async function GET(req: NextRequest) {
         // not Pasta 45; Tamashii must never headline Edamame).
         const topPicks: TopPick[] = orderPicks(
           applyCalDisplayRule(
-            filteredPicks.map((p, i) => genericTopPick(p, `${template.cuisineKey}-generic-${seed}-${i}`)),
+            filteredPicks.map((p, i) => genericTopPick(p, `${template.cuisineKey}-generic-${seed}-${i}`, template.category, template.priceRange)),
           ),
           meal as MealCategory,
         );
@@ -687,7 +710,7 @@ export async function GET(req: NextRequest) {
         const bPicks = filterGenericPicks(bodegaTemplate.picks, meal, bodegaTemplate.category, bSeed);
         const bTop: TopPick[] = orderPicks(
           applyCalDisplayRule(
-            bPicks.map((p, i) => genericTopPick(p, `bodega-${place.placeId}-${i}`)),
+            bPicks.map((p, i) => genericTopPick(p, `bodega-${place.placeId}-${i}`, bodegaTemplate.category, bodegaTemplate.priceRange)),
           ),
           meal as MealCategory,
         );
@@ -944,7 +967,7 @@ export async function GET(req: NextRequest) {
               const cfPicks = filterGenericPicks(foodTemplate.picks, meal, foodTemplate.category, cfSeed);
               v.topPicks = orderPicks(
                 applyCalDisplayRule(
-                  cfPicks.map((p, i) => genericTopPick(p, `cafe-food-${cfSeed}-${i}`)),
+                  cfPicks.map((p, i) => genericTopPick(p, `cafe-food-${cfSeed}-${i}`, foodTemplate.category, foodTemplate.priceRange)),
                 ),
                 meal as MealCategory,
               );

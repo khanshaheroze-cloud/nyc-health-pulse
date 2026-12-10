@@ -90,14 +90,26 @@ export default function MethodologyPage() {
         5-calorie cold brew can never claim a restaurant&apos;s top pick.
       </p>
       <p className="text-[13px] text-dim leading-relaxed mb-8">
-        <strong className="text-text">The under-$15 anchor.</strong> The default venue ranking adds the
-        price wedge on top of PulseScore: orders estimated at $15 or less (or venues in the $/$$ band when
-        the exact order price is unknown) get +8 ranking points, and $$$ venues get −8. Sorting by
-        Protein, Calories, Distance, or Protein per $ bypasses the anchor. Protein per $ is grams of
-        protein divided by the estimated order price; when only a price band is known we use the band&apos;s
-        midpoint to sort. Every card shows the estimated
-        order price — an exact &ldquo;~$11&rdquo; when we know it, a &ldquo;~$10–15&rdquo; band when we don&apos;t. Price is
-        never hidden.
+        <strong className="text-text">Price tiers.</strong> Every order gets a $ to $$$$ tier that compares
+        its price with what that kind of food usually costs in NYC: a $5 cold brew is judged against
+        coffee, a $12 bowl against bowls. $ is under 75% of the norm, $$ is 75–95%, $$$ is 95–125% and
+        $$$$ is above that. You choose how high to go with the &ldquo;Up to&rdquo; control (Up to $$ by
+        default); places whose best orders are only above your price show under &ldquo;Worth a splurge&rdquo;.
+        The default ranking adds +8 points for $ and $$ orders and −8 for $$$$. Chain prices are listed
+        NYC menu prices where we have them and estimates otherwise, so cards mark them &ldquo;est.&rdquo;
+        Sorting by Protein, Calories, Distance, or Protein per $ bypasses the price nudge. Protein per $
+        is grams of protein divided by the estimated order price; when only a price band is known we use
+        the band&apos;s midpoint to sort. Every card shows the estimated order price — an exact
+        &ldquo;~$11&rdquo; when we know it, a &ldquo;~$10–15&rdquo; band when we don&apos;t. Price is never hidden.
+      </p>
+      <p className="text-[13px] text-dim leading-relaxed mb-8">
+        <strong className="text-text">High protein and Lighter.</strong> High protein (on by default for
+        breakfast, lunch and dinner) keeps orders with at least 25g of protein at lunch and dinner, 20g at
+        breakfast, 15g for coffee and 12g for a snack. Lighter keeps orders up to 700 calories (500 at
+        breakfast, 300 for coffee or a snack) with no more than 40% of calories from fat, 1,500mg of sodium
+        and 15g of sugar. When we don&apos;t know a nutrient we don&apos;t hold it against the order. Filters
+        judge each order, so a place stays in the list when any of its orders passes, and its card shows
+        the best one that does.
       </p>
 
       <h2 className="font-display text-[20px] text-text mb-3">Where the data comes from</h2>
