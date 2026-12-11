@@ -75,7 +75,7 @@ const RE = {
   pizzaSlice: /\b(pizza|(?<!cheesecake \()slice)\b/i,
   breakfastSandwich: /\b(egg (and|&) cheese|bacon,? egg|b\.?e\.?c\b|mcmuffin|wake-up wrap|egg white|breakfast (sandwich|wrap|burrito)|bagel|biscuit|croissant sandwich|english muffin|protein box)\b/i,
   sitDownBreakfast: /\b(omelette|omelet|pancakes?|waffles?|grand slam|eggs \+|scrambled eggs|skillet)\b/i,
-  soup: /\b(soup|chili|bisque|chowder|sancocho)\b/i,
+  soup: /\b(soup|chili|bisque|chowder|sancocho|minestrone|pozole|gumbo)\b/i,
   pasta: /\b(pasta|alfredo|carbonara|marinara|mac & cheese|mac and cheese|lasagna)\b/i,
   pastrySnack: /\b(donut|doughnut|croissant|muffin|cake pop|cookie|scone|danish|hash browns?|fries|onion rings|chips|guac|side|coleslaw|cole slaw|mashed|green beans|corn|dip|sauce|queso|yogurt|fruit cup|oatmeal|toast|protein box|soup|cup\)|baked potato|banana|nuggets? \(?[46]|2pc|cajun fried corn)\b/i,
   sushiRamen: /\b(sushi|sashimi|roll|ramen|pho|poke|omakase|udon|soba|lobster|salmon (bowl|plate|fillet)|steak frites)\b/i,
@@ -129,7 +129,9 @@ export function classifyFoodType(name: string, category = ""): FoodType {
   if (RE.breakfastSandwich.test(n)) return "breakfast-sandwich";
   if (/cheesecake/.test(n)) return "pastry-snack";
   if (RE.pizzaSlice.test(n)) return "pizza-slice";
-  if (RE.soup.test(n) && !/\+/.test(n)) return "deli-sandwich";
+  // A soup, or a soup combo ("Minestrone + Side Salad", "Soup + Half
+  // Sandwich"), prices like a deli lunch, not like a side
+  if (RE.soup.test(n) && !/\bfries\b/.test(n) && (!/\+/.test(n) || /\b(salad|sandwich)\b/.test(n))) return "deli-sandwich";
   if (RE.pasta.test(n) && !RE.deliSandwich.test(n)) return cat === "pizza" ? "fast-food" : "sit-down";
   if (RE.halal.test(n) || (cat.includes("halal") && !RE.pastrySnack.test(n))) {
     if (!/\bbowl\b/.test(n) || cat.includes("halal")) return "halal";

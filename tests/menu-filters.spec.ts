@@ -46,6 +46,8 @@ test.describe("price tiers", () => {
       ["Salmon Avocado Roll", "Japanese", "specialty"],
       ["Waffle Fries", "Chicken", "pastry-snack"],
       ["Lentil Soup", "Deli", "deli-sandwich"],
+      ["Minestrone + Side Salad", "Pizza", "deli-sandwich"],
+      ["Chili Cheese Fries", "Fast Food", "pastry-snack"],
     ];
     for (const [name, cat, type] of cases) expect(classifyFoodType(name, cat), name).toBe(type);
   });
