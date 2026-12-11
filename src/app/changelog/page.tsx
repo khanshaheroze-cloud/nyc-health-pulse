@@ -30,7 +30,7 @@ const ENTRIES = [
     ],
   },
   {
-    date: "Dec 9, 2026",
+    date: "Dec 5–9, 2026",
     title: "Cheap Healthy Meals Near You",
     items: [
       "Homepage refocused on cheap, healthy meals near you, ranked with fiber and protein per dollar",
