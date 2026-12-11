@@ -1,6 +1,7 @@
 /* ── Eat Smart — full parity with the frozen web product (July 14 2026) ──────
- * Renders SERVER intelligence via useNearMe: ranked five (under-$15 anchor) →
- * "Worth a splurge · over $15" → "Nearby · ordering guidance only". Sort +
+ * Renders SERVER intelligence via useNearMe: ranked five (orders that pass
+ * High protein / Lighter / the "Up to $…$$$$" cap) → "Worth a splurge ·
+ * above your price" → "Nearby · ordering guidance only". Sort +
  * filter chips re-order/subset the fetched set client-side (idempotent, no
  * refetch, no accumulation — web round-6 semantics). Keys are restaurantId,
  * always. Excluded venues render dimmed on the map with their livenessLabel.
@@ -26,7 +27,17 @@ import { RestaurantsMap } from "../../components/eat-smart/RestaurantsMap";
 import { VenueCard } from "../../components/eat-smart/VenueCard";
 import { VenueSheet } from "../../components/eat-smart/VenueSheet";
 import { useNearMe } from "../../lib/useNearMe";
-import { sectionResults, hasPlacesData, SORT_OPTIONS, type FilterChip, type SortKey } from "../../lib/results";
+import {
+  sectionResults,
+  hasPlacesData,
+  SORT_OPTIONS,
+  DEFAULT_MAX_TIER,
+  defaultHighProtein,
+  type FilterChip,
+  type SortKey,
+  type TierCap,
+} from "../../lib/results";
+import { TIER_NAMES, TIER_SYMBOLS } from "../../lib/menuFilters";
 import { detectMealParam, mealLabel, MEAL_OPTIONS } from "../../lib/daypart";
 import { readRemainingMacros, type RemainingMacros } from "../../lib/fitsYourDay";
 import { resetLocationCache } from "../../lib/location";
@@ -36,10 +47,12 @@ import type { ApiRestaurant, MealParam } from "../../lib/types";
 
 const FILTER_CHIPS: { id: FilterChip; label: string }[] = [
   { id: "high-protein", label: "High protein" },
-  { id: "under-15", label: "Under $15" },
+  { id: "lighter", label: "Lighter" },
   { id: "quick", label: "Quick (<5 min)" },
   { id: "open-now", label: "Open now" },
 ];
+
+const TIERS: TierCap[] = [1, 2, 3, 4];
 
 export default function EatSmartScreen() {
   const router = useRouter();
@@ -50,7 +63,12 @@ export default function EatSmartScreen() {
   const { status, data, offline, offlineCellLabel, origin, refresh, errorMessage } = useNearMe(meal);
 
   const [sortKey, setSortKey] = useState<SortKey>("score");
-  const [chips, setChips] = useState<Set<FilterChip>>(() => new Set<FilterChip>(["high-protein"]));
+  const [chips, setChips] = useState<Set<FilterChip>>(
+    () => new Set<FilterChip>(defaultHighProtein(detectMealParam()) ? ["high-protein"] : []),
+  );
+  // The user's own High protein choice wins over the meal default once made
+  const [highProteinChosen, setHighProteinChosen] = useState(false);
+  const [maxTier, setMaxTier] = useState<TierCap>(DEFAULT_MAX_TIER);
   const [refreshing, setRefreshing] = useState(false);
   const [sheetVenue, setSheetVenue] = useState<ApiRestaurant | null>(null);
   const [remaining, setRemaining] = useState<RemainingMacros | null>(null);
@@ -60,14 +78,15 @@ export default function EatSmartScreen() {
   }, [data]);
 
   const sections = useMemo(
-    () => sectionResults(data?.restaurants ?? [], { sort: sortKey, chips }),
-    [data, sortKey, chips],
+    () => sectionResults(data?.restaurants ?? [], { sort: sortKey, chips, meal, maxTier }),
+    [data, sortKey, chips, meal, maxTier],
   );
   const excluded = data?.excluded ?? [];
   const showAttribution = data ? hasPlacesData(sections, excluded) : false;
 
   const toggleChip = useCallback((id: FilterChip) => {
     Haptics.selectionAsync();
+    if (id === "high-protein") setHighProteinChosen(true);
     setChips((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -75,6 +94,18 @@ export default function EatSmartScreen() {
       return next;
     });
   }, []);
+
+  // Until the user picks for themselves, High protein follows the meal:
+  // on for breakfast, lunch and dinner, off for coffee and snacks.
+  useEffect(() => {
+    if (highProteinChosen) return;
+    setChips((prev) => {
+      const next = new Set(prev);
+      if (defaultHighProtein(meal)) next.add("high-protein");
+      else next.delete("high-protein");
+      return next;
+    });
+  }, [meal, highProteinChosen]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -259,6 +290,30 @@ export default function EatSmartScreen() {
         })}
       </View>
 
+      {/* Price cap: each tier is relative to the kind of food (web parity) */}
+      <View style={styles.filterRow} accessibilityLabel="Price, compared with what that kind of food usually costs in NYC">
+        <Text style={styles.priceLabel}>Up to</Text>
+        {TIERS.map((t) => {
+          const active = maxTier === t;
+          return (
+            <TouchableOpacity
+              key={t}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setMaxTier(t);
+              }}
+              style={[styles.filterChip, active && styles.filterChipActive]}
+              accessibilityRole="button"
+              accessibilityLabel={`Up to ${TIER_SYMBOLS[t]}`}
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>{TIER_SYMBOLS[t]}</Text>
+            </TouchableOpacity>
+          );
+        })}
+        <Text style={styles.priceLabel}>{maxTier === 4 ? "any price" : TIER_NAMES[maxTier].toLowerCase()}</Text>
+      </View>
+
       {/* Loading skeletons — never an infinite spinner */}
       {status === "loading" && (
         <View style={{ gap: 10 }}>
@@ -285,8 +340,8 @@ export default function EatSmartScreen() {
           {sections.ranked.length === 0 && (
             <Card>
               <Text style={styles.emptyText}>
-                No {mealLabel(meal).toLowerCase()} picks match these filters within a 10-minute walk. Try clearing a
-                filter.
+                No {mealLabel(meal).toLowerCase()} picks match these filters within a 10-minute walk. Try a higher
+                price, or turn off High protein or Lighter.
               </Text>
             </Card>
           )}
@@ -305,7 +360,7 @@ export default function EatSmartScreen() {
             <>
               <View style={styles.divider}>
                 <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>WORTH A SPLURGE · OVER $15</Text>
+                <Text style={styles.dividerText}>WORTH A SPLURGE · ABOVE YOUR PRICE</Text>
                 <View style={styles.dividerLine} />
               </View>
               {sections.splurge.map((venue) => (
@@ -444,6 +499,7 @@ const styles = StyleSheet.create({
   filterChipActive: { backgroundColor: colors.accentSageBg, borderColor: colors.accentSage },
   filterChipText: { fontSize: 12, color: colors.textSecondary, fontFamily: `${fonts.body}_500Medium` },
   filterChipTextActive: { color: colors.accentSage, fontFamily: `${fonts.body}_700Bold` },
+  priceLabel: { fontSize: 12, color: colors.textSecondary, fontFamily: `${fonts.body}_500Medium`, alignSelf: "center" },
 
   headline: { ...typography.section, color: colors.textPrimary, marginBottom: 10 },
   emptyText: { fontSize: 13, color: colors.textTertiary, fontFamily: `${fonts.body}_400Regular`, textAlign: "center", paddingVertical: 8 },

@@ -25,6 +25,16 @@ import {
 } from "@/lib/locationStore";
 import { PLACES_CONFIG } from "@/lib/placesConfig";
 import { bandMidpointPrice } from "@/lib/mealRanking";
+import {
+  DEFAULT_MAX_TIER,
+  defaultHighProtein,
+  pickTier,
+  splitPicks,
+  tierBonus,
+  type MenuFilterState,
+  type TierCap,
+} from "@/lib/menuFilters";
+import { bandFallbackPrice, classifyFoodType, priceTierFor } from "@/lib/priceTiers";
 
 const LocalMap = dynamic(() => import("./LocalMap").then(m => m.LocalMap), {
   ssr: false,
@@ -36,6 +46,12 @@ const LocalMap = dynamic(() => import("./LocalMap").then(m => m.LocalMap), {
 // curated/verified venues are. Was Times Square.
 const DEFAULT_ORIGIN = { lat: 40.7444, lng: -73.9489 }; // = the pre-warmed "LIC Davis St" cell (placesConfig WARM_CELLS)
 const MEAL_LS_KEY = "pulsenyc:mealType";
+// The visitor's own filter choices are remembered across visits (Dec 2026
+// filter rebuild): High protein on/off and the "Up to $…$$$$" price cap.
+const HIGH_PROTEIN_LS_KEY = "pulsenyc:highProtein";
+const MAX_TIER_LS_KEY = "pulsenyc:maxTier";
+
+type ApiPick = ApiRestaurant["topPicks"][number];
 
 interface ApiRestaurant {
   /** Unique per venue (chains: slug+coords, generics: template+coords) — the
@@ -55,7 +71,7 @@ interface ApiRestaurant {
   inspectedAt?: string | null;
   isGeneric: boolean;
   category: string;
-  topPicks: { name: string; calories: number; protein: number; fiber?: number; fiberEstimated?: boolean; fat?: number; pulseScore: number; estPrice?: number | null; proteinPerDollar?: number | null; overCalTarget?: boolean }[];
+  topPicks: { name: string; calories: number; protein: number; fiber?: number; fiberEstimated?: boolean; fat?: number; sodium?: number | null; sugar?: number | null; pulseScore: number; estPrice?: number | null; proteinPerDollar?: number | null; overCalTarget?: boolean; priceTier?: number | null; priceBasis?: string | null; foodType?: string | null }[];
   bestDrink?: { name: string; calories: number; protein: number } | null;
   locationCount?: number;
   otherLocations?: { address: string; walkMinutes: number; grade: string }[];
@@ -77,13 +93,10 @@ interface ApiRestaurant {
 
 // One mapping for ranked results AND liveness-gated map-only venues — the two
 // arrays must never drift in shape.
-function mapApiRestaurant(r: ApiRestaurant): ResultSpot {
-  const topPick = r.topPicks[0];
+// The headline order's fields, flattened onto the card. Used on fetch (first
+// pick) and again after filtering (first pick that passes the filters).
+function headlineFields(topPick: ApiPick | undefined, priceRange: number) {
   return {
-    id: r.restaurantId || `${r.slug}-${r.address}`,
-    slug: r.slug,
-    name: r.restaurantName,
-    walkMinutes: r.walkMinutes,
     topPickName: topPick?.name ?? "",
     topPickProtein: topPick?.protein ?? 0,
     topPickCalories: topPick?.calories ?? 0,
@@ -92,7 +105,36 @@ function mapApiRestaurant(r: ApiRestaurant): ResultSpot {
     topPickFiber: topPick?.fiber ?? null,
     topPickFiberEstimated: topPick?.fiberEstimated ?? false,
     topPickProteinPerDollar: topPick?.proteinPerDollar ?? null,
-    topPicks: r.topPicks,
+    topPickTier: topPick ? pickTier(topPick, priceRange) : null,
+    topPickPriceBasis: topPick?.priceBasis ?? null,
+  };
+}
+
+function withHeadline(spot: ResultSpot, picks: ApiPick[]): ResultSpot {
+  return { ...spot, ...headlineFields(picks[0], spot.priceRange), topPicks: picks.slice(0, 3) };
+}
+
+// Responses cached before the Dec 2026 rebuild (service worker, CDN) carry no
+// per-order tier: derive it here the same way the API does.
+function withTiers(r: ApiRestaurant): ApiPick[] {
+  return (r.topPicks ?? []).map((p) => {
+    if (p.priceTier === 1 || p.priceTier === 2 || p.priceTier === 3 || p.priceTier === 4) return p;
+    const type = classifyFoodType(p.name, r.category || "");
+    const price = p.estPrice ?? bandFallbackPrice(r.priceRange, type);
+    return { ...p, priceTier: priceTierFor(price, type) };
+  });
+}
+
+function mapApiRestaurant(raw: ApiRestaurant): ResultSpot {
+  const r = { ...raw, topPicks: withTiers(raw) };
+  return {
+    id: r.restaurantId || `${r.slug}-${r.address}`,
+    slug: r.slug,
+    name: r.restaurantName,
+    walkMinutes: r.walkMinutes,
+    ...headlineFields(r.topPicks[0], r.priceRange),
+    allPicks: r.topPicks,
+    topPicks: r.topPicks.slice(0, 3),
     bestDrink: r.bestDrink ?? null,
     priceRange: r.priceRange,
     priceTier: r.priceTier,
@@ -133,8 +175,8 @@ function readCachedMeal(): MealCategory | null {
 // Nearest-neighborhood lookup lives in src/lib/nearestNeighborhood.ts
 // (multi-anchor + cos-scaled — fixes Hunters Point resolving to Greenpoint)
 
-// Wedge-weighted default ranking: PulseScore with the under-$15 anchor baked
-// in, so the default order IS "macro-friendly under $15". Documented on
+// Default ranking: PulseScore with a price nudge by tier (orders cheaper than
+// usual for their kind of food rise, pricier ones sink). Documented on
 // /methodology.
 function proteinPerDollarForSort(r: ResultSpot): number {
   const price = r.topPickPrice ?? bandMidpointPrice(r.priceRange);
@@ -143,10 +185,27 @@ function proteinPerDollarForSort(r: ResultSpot): number {
 
 function wedgeScore(r: ResultSpot): number {
   const base = r.topPickScore ?? 0;
-  const under15 = r.topPickPrice != null ? r.topPickPrice <= 15 : r.priceRange <= 2;
+  const tier = (r.topPickTier ?? (r.priceRange <= 1 ? 2 : r.priceRange <= 2 ? 3 : 4)) as TierCap;
   // +2 verified bump: at equal PulseScore, "we walked in and checked" beats
   // a chain's corporate nutrition PDF
-  return base + (under15 ? 8 : 0) - (r.priceRange >= 3 ? 8 : 0) + (r.verifiedBadge === "verified" ? 2 : 0);
+  return base + tierBonus(tier) + (r.verifiedBadge === "verified" ? 2 : 0);
+}
+
+function readHighProteinPref(): boolean | null {
+  try {
+    const v = localStorage.getItem(HIGH_PROTEIN_LS_KEY);
+    if (v === "on") return true;
+    if (v === "off") return false;
+  } catch {}
+  return null;
+}
+
+function readMaxTierPref(): TierCap | null {
+  try {
+    const v = Number(localStorage.getItem(MAX_TIER_LS_KEY));
+    if (v === 1 || v === 2 || v === 3 || v === 4) return v;
+  } catch {}
+  return null;
 }
 
 function syncNeighborhood(lat: number, lng: number, source: "gps" | "manual") {
@@ -190,14 +249,17 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   // and ask for confirmation instead of silently using it
   const [lowConfidenceHood, setLowConfidenceHood] = useState<string | null>(null);
 
-  // "Under $15" defaults ON for Lunch — the default view IS the wedge.
+  // High protein defaults ON for breakfast, lunch and dinner, OFF for coffee
+  // and snacks, and the visitor's own choice wins once they make one.
   // The first render must be clock-independent: the homepage HTML is
   // prerendered (revalidate 3600), so a server render at 2:58 PM ("lunch")
   // hydrating at 3:01 PM ("coffee") left aria-pressed="true" in the DOM while
   // state said off — the chip looked on, wasn't, and the first tap did
   // nothing. Start from the lunch default everywhere; the mount effect below
-  // applies the visitor's real meal band.
-  const [activeChips, setActiveChips] = useState<Set<ChipId>>(() => new Set<ChipId>(["high-protein", "under-15"]));
+  // applies the visitor's real meal band and saved choices.
+  const [activeChips, setActiveChips] = useState<Set<ChipId>>(() => new Set<ChipId>(["high-protein"]));
+  const [maxTier, setMaxTier] = useState<TierCap>(DEFAULT_MAX_TIER);
+  const highProteinPrefRef = useRef<boolean | null>(null);
   const [mealType, setMealType] = useState<MealCategory>("lunch");
 
   const [allSpots, setAllSpots] = useState<ResultSpot[]>([]);
@@ -230,10 +292,16 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   }, []);
 
   // Filter spots by active chips, then sort by the selected key.
-  // The hero promises "under $15" unconditionally, so the ranked five may ONLY
-  // contain ≤$15 picks (exact price or band ceiling). Over-$15 venues are never
-  // hidden — they rank below a visually distinct "Worth a splurge" divider.
+  // Filters judge each ORDER, not the venue: a venue ranks when any of its
+  // picks passes High protein / Lighter / the price cap, and its card
+  // headlines the best pick that passes. Venues whose picks fail only on
+  // price are never hidden — they sit below a "Worth a splurge" divider.
   const { spots, splurgeSpots, guidanceSpots } = useMemo(() => {
+    const filters: MenuFilterState = {
+      highProtein: activeChips.has("high-protein"),
+      lighter: activeChips.has("lighter"),
+      maxTier,
+    };
     // ONE canonical array, deduped by venue identity FIRST (July 6 audit:
     // sort clicks rendered "Court Square Diner" twelve times — colliding
     // React keys let stale nodes survive reorders). Sorting and filtering
@@ -259,14 +327,22 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
     if (activeChips.has("open-now")) {
       filtered = filtered.filter(r => r.openState === "open");
     }
-    // Known order price wins; unknown falls back to the venue's price band
-    const isUnder15 = (r: ResultSpot) =>
-      r.topPickPrice != null ? r.topPickPrice <= 15 : r.priceRange <= 2;
-    if (activeChips.has("under-15")) {
-      // Strict mode: the chip removes over-$15 venues entirely (no splurge row)
-      filtered = filtered.filter(isUnder15);
+    // Judge every venue's picks against the order-level filters
+    const rankable: ResultSpot[] = [];
+    const splurgeable: ResultSpot[] = [];
+    const pickless: ResultSpot[] = [];
+    for (const r of filtered) {
+      const picks = (r.allPicks ?? []) as ApiPick[];
+      if (picks.length === 0 || !r.topPickName) {
+        pickless.push(r);
+        continue;
+      }
+      const { eligible, splurge } = splitPicks(picks, mealType, filters, r.priceRange);
+      if (eligible.length > 0) rankable.push(withHeadline(r, eligible));
+      else if (splurge.length > 0) splurgeable.push(withHeadline(r, splurge));
+      // else: no order here meets the filters — the venue drops out
     }
-    const sorted = [...filtered].sort((a, b) => {
+    const sortList = (list: ResultSpot[]) => [...list].sort((a, b) => {
       switch (sortBy) {
         case "protein": return (b.topPickProtein ?? 0) - (a.topPickProtein ?? 0);
         case "calories": return (a.topPickCalories || 9999) - (b.topPickCalories || 9999);
@@ -283,12 +359,12 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
     // A venue with no coherent picks can never occupy a ranked slot (July 5
     // audit: Mango Mango at #4 with an empty pick list). Guidance-only venues
     // render below the ranked set under their own divider.
-    const withPicks = sorted.filter(r => r.topPickName);
-    const guidance = sorted.filter(r => !r.topPickName).slice(0, 3);
-    const under15 = withPicks.filter(isUnder15);
-    const over15 = withPicks.filter(r => !isUnder15(r));
-    return { spots: under15.slice(0, 5), splurgeSpots: over15.slice(0, 3), guidanceSpots: guidance };
-  }, [allSpots, activeChips, sortBy]);
+    return {
+      spots: sortList(rankable).slice(0, 5),
+      splurgeSpots: sortList(splurgeable).slice(0, 3),
+      guidanceSpots: sortList(pickless).slice(0, 3),
+    };
+  }, [allSpots, activeChips, sortBy, maxTier, mealType]);
 
   // Map shows the ranked picks PLUS any known-closed venues nearby, dimmed —
   // the prompt's "still on the map, dimmed, 'Closed · opens 7am'" — plus the
@@ -305,11 +381,11 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
       pins.push({ spot, kind, rank });
     };
     spots.forEach((s, i) => add(s, "ranked", i + 1));
-    (activeChips.has("under-15") ? [] : splurgeSpots).forEach(s => add(s, "splurge"));
+    splurgeSpots.forEach(s => add(s, "splurge"));
     guidanceSpots.forEach(s => add(s, "guidance"));
     [...allSpots.filter(r => r.openState === "closed"), ...excludedSpots].slice(0, 3).forEach(s => add(s, "closed"));
     return pins;
-  }, [spots, splurgeSpots, guidanceSpots, allSpots, excludedSpots, activeChips]);
+  }, [spots, splurgeSpots, guidanceSpots, allSpots, excludedSpots]);
 
   // Hours coverage of the CURRENT result set — the "Open now" chip may only
   // show when coverage clears the bar (still never claims open for unknowns).
@@ -361,14 +437,19 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
       setCoords(DEFAULT_ORIGIN);
     }
     const clockMeal = detectMealType();
-    setMealType(readCachedMeal() ?? clockMeal);
-    if (clockMeal !== "lunch") {
-      setActiveChips(prev => {
-        const next = new Set(prev);
-        next.delete("under-15");
-        return next;
-      });
-    }
+    const startMeal = readCachedMeal() ?? clockMeal;
+    setMealType(startMeal);
+    // Saved choice first, then the meal's default (on for real meals)
+    highProteinPrefRef.current = readHighProteinPref();
+    const hpOn = highProteinPrefRef.current ?? defaultHighProtein(startMeal);
+    setActiveChips(prev => {
+      const next = new Set(prev);
+      if (hpOn) next.add("high-protein");
+      else next.delete("high-protein");
+      return next;
+    });
+    const savedTier = readMaxTierPref();
+    if (savedTier) setMaxTier(savedTier);
 
     // Live sync: setting a location on /eat-smart (or anywhere) updates here too
     return subscribeLocation((loc) => {
@@ -544,18 +625,39 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   }, []);
 
   const handleChipToggle = useCallback((id: ChipId) => {
+    const on = !activeChips.has(id);
     setActiveChips(prev => {
       const next = new Set(prev);
-      if (id === "high-protein") return next;
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
+    if (id === "high-protein") {
+      // Remember the visitor's own choice across meals and visits
+      highProteinPrefRef.current = on;
+      try { localStorage.setItem(HIGH_PROTEIN_LS_KEY, on ? "on" : "off"); } catch {}
+    }
+    trackEvent("filter_toggle", { meta: { filter: id, on: on ? 1 : 0 } });
+  }, [activeChips]);
+
+  const handleMaxTierChange = useCallback((tier: TierCap) => {
+    setMaxTier(tier);
+    try { localStorage.setItem(MAX_TIER_LS_KEY, String(tier)); } catch {}
+    trackEvent("filter_toggle", { meta: { filter: "max-tier", tier } });
   }, []);
 
   const handleMealChange = useCallback((meal: MealCategory) => {
     setMealType(meal);
     try { localStorage.setItem(MEAL_LS_KEY, meal); } catch {}
+    // Until the visitor picks for themselves, High protein follows the meal
+    if (highProteinPrefRef.current == null) {
+      setActiveChips(prev => {
+        const next = new Set(prev);
+        if (defaultHighProtein(meal)) next.add("high-protein");
+        else next.delete("high-protein");
+        return next;
+      });
+    }
   }, []);
 
   const handleSpotClick = useCallback((slug: string) => {
@@ -577,7 +679,7 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
   return (
     <>
       <div>
-          <WedgeHero under15Count={loading || fetchError ? null : spots.length} />
+          <WedgeHero rankedCount={loading || fetchError ? null : spots.length} />
           <WedgeSearch
             locationLabel={locationLabel}
             onRequestLocation={handleRequestLocation}
@@ -618,6 +720,8 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
           <QuickFilterChips
             active={activeChips}
             onToggle={handleChipToggle}
+            maxTier={maxTier}
+            onMaxTierChange={handleMaxTierChange}
             showOpenNow={hoursCoveragePct >= PLACES_CONFIG.OPEN_NOW_CHIP_COVERAGE_PCT}
           />
           {/* THE map (Dec 2026): directly above the list. Centers on the origin
@@ -635,7 +739,8 @@ export function WedgeSection({ proofStats }: { proofStats?: ProofStats }) {
 
           <LiveResultsStrip
             spots={spots}
-            splurgeSpots={activeChips.has("under-15") ? [] : splurgeSpots}
+            splurgeSpots={splurgeSpots}
+            filtersActive={activeChips.has("high-protein") || activeChips.has("lighter") || activeChips.has("quick") || activeChips.has("open-now") || maxTier < 4}
             guidanceSpots={guidanceSpots}
             totalCount={totalCount}
             isDefault={isDefault}

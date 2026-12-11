@@ -1,0 +1,695 @@
+{
+  "_comment": "NYC item-level price estimates (USD, before tax) for the 18 largest chains, Dec 10 2026. basis: nyc = read from an NYC store menu; nyc_listing = NYC online menu listing; us_top = top of the published US range (NYC sits at the top end); us_single = single published US price +10% for NYC; us_single0 = single published price used as-is; est = estimated from sibling items on the same menu. Brands not listed here fall back to chain-prices.json. Edit a value and redeploy.",
+  "chains": {
+    "dunkin": {
+      "source": "fastfoodsmenu.com US ranges, Nov 2026",
+      "items": {
+        "Original Blend Coffee (medium, black)": {
+          "price": 3.0,
+          "basis": "us_top"
+        },
+        "Iced Coffee (medium, black)": {
+          "price": 3.75,
+          "basis": "us_top"
+        },
+        "Caramel Swirl Latte (medium)": {
+          "price": 5.5,
+          "basis": "us_top"
+        },
+        "Egg & Cheese on English Muffin": {
+          "price": 4.75,
+          "basis": "us_top"
+        },
+        "Turkey Sausage Egg & Cheese": {
+          "price": 6.0,
+          "basis": "us_top"
+        },
+        "Glazed Donut": {
+          "price": 2.25,
+          "basis": "us_top"
+        },
+        "Chocolate Frosted Donut": {
+          "price": 2.25,
+          "basis": "us_top"
+        },
+        "Wake-Up Wrap (egg & cheese)": {
+          "price": 2.5,
+          "basis": "us_top"
+        },
+        "Hash Browns (6pc)": {
+          "price": 2.0,
+          "basis": "us_top"
+        },
+        "Avocado Toast": {
+          "price": 5.25,
+          "basis": "us_single"
+        }
+      }
+    },
+    "subway": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Oven Roasted Turkey 6\"": {
+          "price": 7.0,
+          "basis": "us_top"
+        },
+        "Veggie Delite 6\"": {
+          "price": 6.0,
+          "basis": "us_single"
+        },
+        "Italian BMT 6\"": {
+          "price": 7.75,
+          "basis": "us_single"
+        },
+        "Tuna 6\"": {
+          "price": 7.25,
+          "basis": "us_single"
+        },
+        "Steak & Cheese 6\"": {
+          "price": 8.25,
+          "basis": "us_single"
+        },
+        "Meatball Marinara 6\"": {
+          "price": 9.0,
+          "basis": "us_top"
+        },
+        "Chicken & Bacon Ranch 6\"": {
+          "price": 9.25,
+          "basis": "us_single"
+        },
+        "Rotisserie-Style Chicken 6\"": {
+          "price": 8.0,
+          "basis": "est"
+        }
+      }
+    },
+    "starbucks": {
+      "source": "fastfoodsmenu.com US ranges, Nov 2026",
+      "items": {
+        "Caffè Americano (grande)": {
+          "price": 4.75,
+          "basis": "us_top"
+        },
+        "Cold Brew (grande, black)": {
+          "price": 5.25,
+          "basis": "us_top"
+        },
+        "Caffè Latte (grande, 2% milk)": {
+          "price": 6.0,
+          "basis": "us_top"
+        },
+        "Oatmilk Latte (grande)": {
+          "price": 6.0,
+          "basis": "us_top"
+        },
+        "Caramel Frappuccino (grande)": {
+          "price": 6.5,
+          "basis": "us_top"
+        },
+        "Mocha Frappuccino (grande)": {
+          "price": 7.0,
+          "basis": "us_top"
+        },
+        "Vanilla Protein Cream Cold Brew (grande)": {
+          "price": 7.25,
+          "basis": "est"
+        },
+        "Eggs & Cheddar Protein Box": {
+          "price": 6.75,
+          "basis": "est"
+        },
+        "Turkey Bacon, Cheddar & Egg White Sandwich": {
+          "price": 5.5,
+          "basis": "us_single"
+        },
+        "Spinach, Feta & Egg White Wrap": {
+          "price": 5.75,
+          "basis": "us_top"
+        },
+        "Butter Croissant": {
+          "price": 4.75,
+          "basis": "us_top"
+        },
+        "Chocolate Cake Pop": {
+          "price": 4.0,
+          "basis": "us_top"
+        }
+      }
+    },
+    "mcdonalds": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Big Mac": {
+          "price": 6.75,
+          "basis": "us_top"
+        },
+        "Quarter Pounder w/ Cheese": {
+          "price": 6.5,
+          "basis": "us_top"
+        },
+        "McChicken": {
+          "price": 4.5,
+          "basis": "us_top"
+        },
+        "6pc McNuggets": {
+          "price": 4.25,
+          "basis": "est"
+        },
+        "10pc McNuggets": {
+          "price": 5.75,
+          "basis": "us_top"
+        },
+        "Egg McMuffin": {
+          "price": 6.0,
+          "basis": "us_top"
+        },
+        "Filet-O-Fish": {
+          "price": 6.0,
+          "basis": "us_top"
+        },
+        "McDouble": {
+          "price": 4.5,
+          "basis": "us_top"
+        },
+        "Medium Fries": {
+          "price": 4.5,
+          "basis": "us_single"
+        },
+        "Side Salad": {
+          "price": 2.5,
+          "basis": "est"
+        },
+        "McCrispy": {
+          "price": 6.5,
+          "basis": "us_single"
+        },
+        "Sausage McMuffin w/ Egg": {
+          "price": 6.25,
+          "basis": "est"
+        }
+      }
+    },
+    "dominos": {
+      "source": "fastfoodsmenu.com US ranges, Nov 2026; slices = medium pie / 8",
+      "items": {
+        "Hand-Tossed Cheese Slice (medium)": {
+          "price": 2.0,
+          "basis": "us_top"
+        },
+        "Pepperoni Slice (medium)": {
+          "price": 2.25,
+          "basis": "est"
+        },
+        "Thin Crust Cheese Slice": {
+          "price": 2.0,
+          "basis": "us_top"
+        },
+        "Pacific Veggie Slice": {
+          "price": 2.75,
+          "basis": "us_top"
+        },
+        "Chicken Alfredo (oven-baked pasta)": {
+          "price": 10.0,
+          "basis": "us_top"
+        },
+        "Classic Garden Salad": {
+          "price": 9.25,
+          "basis": "us_top"
+        },
+        "Boneless Chicken (8pc)": {
+          "price": 12.5,
+          "basis": "us_top"
+        }
+      }
+    },
+    "burger-king": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Whopper": {
+          "price": 8.0,
+          "basis": "us_top"
+        },
+        "Whopper Jr.": {
+          "price": 4.5,
+          "basis": "us_top"
+        },
+        "Impossible Whopper": {
+          "price": 8.25,
+          "basis": "us_top"
+        },
+        "Original Chicken Sandwich": {
+          "price": 8.5,
+          "basis": "us_single"
+        },
+        "Chicken Fries (8pc)": {
+          "price": 4.5,
+          "basis": "us_single"
+        },
+        "Bacon King": {
+          "price": 11.0,
+          "basis": "us_top"
+        },
+        "Onion Rings (medium)": {
+          "price": 4.0,
+          "basis": "est"
+        },
+        "Side Garden Salad": {
+          "price": 4.5,
+          "basis": "est"
+        }
+      }
+    },
+    "popeyes": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Classic Chicken Sandwich": {
+          "price": 6.25,
+          "basis": "us_top"
+        },
+        "Spicy Chicken Sandwich": {
+          "price": 6.25,
+          "basis": "us_top"
+        },
+        "Blackened Chicken Tenders (3pc)": {
+          "price": 7.5,
+          "basis": "us_top"
+        },
+        "Mild Chicken Leg": {
+          "price": 3.0,
+          "basis": "est"
+        },
+        "Mild Chicken Breast": {
+          "price": 4.5,
+          "basis": "est"
+        },
+        "Red Beans & Rice (regular)": {
+          "price": 4.5,
+          "basis": "us_single"
+        },
+        "Cajun Fries (regular)": {
+          "price": 4.5,
+          "basis": "us_single"
+        },
+        "Coleslaw (regular)": {
+          "price": 4.5,
+          "basis": "us_single"
+        }
+      }
+    },
+    "chipotle": {
+      "source": "Chipotle Fulton St NYC pickup prices read Oct 23 2026 (livinginguatemala.com)",
+      "items": {
+        "Chicken Burrito Bowl": {
+          "price": 11.5,
+          "basis": "nyc"
+        },
+        "Chicken Burrito": {
+          "price": 11.5,
+          "basis": "nyc"
+        },
+        "Steak Bowl": {
+          "price": 13.5,
+          "basis": "nyc"
+        },
+        "Sofritas Bowl": {
+          "price": 11.5,
+          "basis": "nyc"
+        },
+        "Carnitas Bowl": {
+          "price": 12.25,
+          "basis": "nyc"
+        },
+        "Chicken Salad (no dressing)": {
+          "price": 11.5,
+          "basis": "nyc"
+        },
+        "Veggie Bowl (no sour cream)": {
+          "price": 11.5,
+          "basis": "nyc"
+        },
+        "Chips & Guac": {
+          "price": 5.25,
+          "basis": "nyc"
+        },
+        "Side of Queso Blanco": {
+          "price": 3.0,
+          "basis": "est"
+        }
+      }
+    },
+    "taco-bell": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Crunchy Taco": {
+          "price": 2.5,
+          "basis": "us_top"
+        },
+        "Soft Taco (beef)": {
+          "price": 1.75,
+          "basis": "us_top"
+        },
+        "Burrito Supreme (chicken)": {
+          "price": 3.75,
+          "basis": "us_top"
+        },
+        "Cantina Chicken Bowl": {
+          "price": 7.5,
+          "basis": "est"
+        },
+        "Bean Burrito": {
+          "price": 2.25,
+          "basis": "est"
+        },
+        "Black Bean Crunchwrap Supreme": {
+          "price": 6.75,
+          "basis": "us_top"
+        },
+        "Nachos BellGrande": {
+          "price": 7.0,
+          "basis": "us_top"
+        },
+        "Cheesy Gordita Crunch": {
+          "price": 5.0,
+          "basis": "us_top"
+        }
+      }
+    },
+    "pizza-hut": {
+      "source": "fastfoodsmenu.com US prices, Oct 2026; slices = pie / 8",
+      "items": {
+        "Hand-Tossed Cheese Slice (medium)": {
+          "price": 2.0,
+          "basis": "us_single"
+        },
+        "Pepperoni Lovers Slice": {
+          "price": 2.5,
+          "basis": "us_top"
+        },
+        "Thin 'N Crispy Cheese Slice": {
+          "price": 2.0,
+          "basis": "est"
+        },
+        "Veggie Lovers Slice": {
+          "price": 2.5,
+          "basis": "us_top"
+        },
+        "Tuscani Meaty Marinara Pasta": {
+          "price": 10.5,
+          "basis": "us_single"
+        },
+        "Traditional Wings (2pc, plain)": {
+          "price": 2.75,
+          "basis": "us_top"
+        }
+      }
+    },
+    "panera": {
+      "source": "fastfoodsmenu.com US ranges, Nov 2026",
+      "items": {
+        "Broccoli Cheddar Soup (cup)": {
+          "price": 7.5,
+          "basis": "us_top"
+        },
+        "Bravo Club (half)": {
+          "price": 7.75,
+          "basis": "est"
+        },
+        "Fuji Apple Chicken Salad (half)": {
+          "price": 8.75,
+          "basis": "est"
+        },
+        "Green Goddess Chicken Cobb Salad": {
+          "price": 14.25,
+          "basis": "us_top"
+        },
+        "Mac & Cheese (full)": {
+          "price": 11.5,
+          "basis": "us_top"
+        },
+        "Mediterranean Chicken Greens with Grains (half)": {
+          "price": 9.0,
+          "basis": "est"
+        },
+        "Chicken Tortilla Soup (cup)": {
+          "price": 7.5,
+          "basis": "est"
+        },
+        "Everything Bagel": {
+          "price": 3.0,
+          "basis": "us_top"
+        }
+      }
+    },
+    "wingstop": {
+      "source": "fastfoodsmenu.com US ranges, Nov 2026 (wings priced from combos minus sides)",
+      "items": {
+        "Classic Wings (6pc, plain)": {
+          "price": 10.0,
+          "basis": "est"
+        },
+        "Boneless Wings (6pc, plain)": {
+          "price": 8.0,
+          "basis": "est"
+        },
+        "Lemon Pepper Wings (6pc)": {
+          "price": 10.0,
+          "basis": "est"
+        },
+        "Cajun Fried Corn": {
+          "price": 5.25,
+          "basis": "us_top"
+        },
+        "Ranch Dip": {
+          "price": 2.0,
+          "basis": "us_top"
+        }
+      }
+    },
+    "papa-johns": {
+      "source": "fastfoodsmenu.com US prices, Jan 2026, +10%; slices = large pie / 8",
+      "items": {
+        "Original Cheese Slice (large)": {
+          "price": 2.75,
+          "basis": "us_single"
+        },
+        "Pepperoni Slice (large)": {
+          "price": 2.75,
+          "basis": "us_single"
+        },
+        "Garden Fresh Slice": {
+          "price": 3.25,
+          "basis": "us_single"
+        },
+        "Chicken & Bacon Slice": {
+          "price": 3.25,
+          "basis": "us_single"
+        },
+        "Philly Cheesesteak Oven-Toasted Sandwich": {
+          "price": 11.5,
+          "basis": "us_single"
+        },
+        "Garlic Sauce (dip cup)": {
+          "price": 1.0,
+          "basis": "us_single"
+        }
+      }
+    },
+    "sweetgreen": {
+      "source": "sixstoreys.com listed prices (dated June 2025, no city)",
+      "items": {
+        "Harvest Bowl": {
+          "price": 17.0,
+          "basis": "us_single0"
+        },
+        "Kale Caesar": {
+          "price": 15.0,
+          "basis": "us_single0"
+        },
+        "Guacamole Greens": {
+          "price": 16.0,
+          "basis": "us_single0"
+        },
+        "Shroomami": {
+          "price": 16.75,
+          "basis": "us_single0"
+        },
+        "Hot Honey Chicken": {
+          "price": 18.25,
+          "basis": "us_single0"
+        },
+        "Buffalo Chicken (salad)": {
+          "price": 17.5,
+          "basis": "us_single0"
+        },
+        "Chicken Avocado Ranch": {
+          "price": 17.0,
+          "basis": "est"
+        },
+        "Crispy Rice Bowl": {
+          "price": 17.25,
+          "basis": "us_single0"
+        },
+        "Super Green Goddess": {
+          "price": 14.0,
+          "basis": "est"
+        },
+        "Chicken Pesto Parm": {
+          "price": 17.75,
+          "basis": "us_single0"
+        }
+      }
+    },
+    "just-salad": {
+      "source": "NYC online menu listing, Just Salad 437 5th Ave (menupages.com, read Dec 10 2026)",
+      "items": {
+        "Thai Chicken Crunch": {
+          "price": 16.25,
+          "basis": "nyc_listing"
+        },
+        "Crispy Chicken Poblano": {
+          "price": 17.0,
+          "basis": "nyc_listing"
+        },
+        "Grilled Chicken Caesar": {
+          "price": 15.25,
+          "basis": "nyc_listing"
+        },
+        "Harvest Crunch": {
+          "price": 17.0,
+          "basis": "est"
+        },
+        "The Veg Head": {
+          "price": 14.0,
+          "basis": "est"
+        },
+        "Grilled Steak Salad": {
+          "price": 17.0,
+          "basis": "est"
+        }
+      }
+    },
+    "wendys": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Dave's Single": {
+          "price": 7.75,
+          "basis": "us_top"
+        },
+        "Jr. Hamburger": {
+          "price": 2.0,
+          "basis": "us_top"
+        },
+        "Jr. Bacon Cheeseburger": {
+          "price": 3.75,
+          "basis": "us_top"
+        },
+        "Grilled Chicken Ranch Wrap": {
+          "price": 6.0,
+          "basis": "est"
+        },
+        "Spicy Chicken Sandwich": {
+          "price": 7.75,
+          "basis": "us_top"
+        },
+        "Chili (small)": {
+          "price": 4.75,
+          "basis": "us_single"
+        },
+        "Baked Potato (plain)": {
+          "price": 3.5,
+          "basis": "est"
+        },
+        "Apple Pecan Salad (half)": {
+          "price": 7.0,
+          "basis": "est"
+        },
+        "Frosty (small chocolate)": {
+          "price": 3.0,
+          "basis": "est"
+        }
+      }
+    },
+    "chick-fil-a": {
+      "source": "fastfoodsmenu.com US ranges, Oct 2026",
+      "items": {
+        "Original Chicken Sandwich": {
+          "price": 8.75,
+          "basis": "us_top"
+        },
+        "Grilled Chicken Sandwich": {
+          "price": 10.5,
+          "basis": "us_top"
+        },
+        "Spicy Chicken Sandwich": {
+          "price": 9.0,
+          "basis": "us_top"
+        },
+        "Grilled Nuggets (8ct)": {
+          "price": 9.5,
+          "basis": "est"
+        },
+        "Chicken Nuggets (8ct)": {
+          "price": 8.75,
+          "basis": "us_top"
+        },
+        "Cobb Salad": {
+          "price": 12.25,
+          "basis": "us_top"
+        },
+        "Market Salad": {
+          "price": 12.25,
+          "basis": "est"
+        },
+        "Waffle Fries (medium)": {
+          "price": 2.75,
+          "basis": "us_top"
+        },
+        "Chicken Biscuit": {
+          "price": 4.75,
+          "basis": "us_top"
+        },
+        "Egg White Grill": {
+          "price": 6.75,
+          "basis": "est"
+        }
+      }
+    },
+    "kfc": {
+      "source": "fastfoodsmenu.com US prices, Oct 2026, +10%",
+      "items": {
+        "Original Recipe Breast": {
+          "price": 3.5,
+          "basis": "us_single"
+        },
+        "Original Recipe Breast (no skin/breading)": {
+          "price": 3.5,
+          "basis": "us_single"
+        },
+        "Extra Crispy Breast": {
+          "price": 3.5,
+          "basis": "est"
+        },
+        "Famous Bowl": {
+          "price": 7.25,
+          "basis": "us_single"
+        },
+        "Coleslaw (individual)": {
+          "price": 3.25,
+          "basis": "est"
+        },
+        "Mashed Potatoes & Gravy": {
+          "price": 3.25,
+          "basis": "est"
+        },
+        "Green Beans": {
+          "price": 3.25,
+          "basis": "est"
+        },
+        "Chicken Pot Pie": {
+          "price": 7.5,
+          "basis": "us_single"
+        }
+      }
+    }
+  }
+}

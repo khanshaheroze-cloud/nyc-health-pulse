@@ -132,19 +132,27 @@ test.describe("near-me API — pick ordering invariants", () => {
   }
 });
 
-// ── Chain price bands: estPrice is never null for chain picks (round 5 P1) ───
-test("every chain pick carries a price band — chains are under the $15 cap logic", async ({ request }) => {
+// ── Chain prices (Dec 2026 rebuild) ───────────────────────────────────────────
+// Every chain pick carries a tier. Mains always carry a price (the item's own
+// NYC price, or the brand's typical meal price); a side or drink without its
+// own listed price is tiered from the venue's price band instead of borrowing
+// the brand's meal price (no more "$12 fries").
+test("every chain pick carries a tier, and every chain main carries a price", async ({ request }) => {
   const chainSlugs = new Set(CHAINS.map((c) => c.slug));
+  const MAINS = new Set(["breakfast-sandwich", "pizza-slice", "halal", "fast-food", "deli-sandwich", "bowl", "specialty", "sit-down"]);
   for (const meal of ["breakfast", "lunch", "dinner"]) {
     const res = await request.get(`/api/smart-menu/near-me?${LIC}&meal=${meal}`, { timeout: 60_000 });
     const data = (await res.json()) as {
-      restaurants: { slug: string; restaurantName: string; topPicks: { name: string; estPrice: number | null }[] }[];
+      restaurants: { slug: string; restaurantName: string; topPicks: { name: string; estPrice: number | null; priceTier: number; priceBasis: string; foodType: string }[] }[];
     };
     for (const r of data.restaurants) {
       if (!chainSlugs.has(r.slug)) continue;
       for (const p of r.topPicks) {
-        expect(p.estPrice, `${r.restaurantName} chain pick "${p.name}" has no price`).not.toBeNull();
-        expect(typeof p.estPrice).toBe("number");
+        expect([1, 2, 3, 4], `${r.restaurantName} chain pick "${p.name}" has no tier`).toContain(p.priceTier);
+        if (p.estPrice == null) {
+          expect(p.priceBasis, `${r.restaurantName} "${p.name}" has no price but basis ${p.priceBasis}`).toBe("band");
+          expect(MAINS.has(p.foodType), `${r.restaurantName} main "${p.name}" (${p.foodType}) has no price`).toBe(false);
+        }
       }
     }
   }

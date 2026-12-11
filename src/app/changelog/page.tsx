@@ -18,6 +18,27 @@ import { SectionShell } from "@/components/SectionShell";
 
 const ENTRIES = [
   {
+    date: "Dec 11, 2026",
+    title: "Smarter Menu Filters: Price Tiers, High Protein, Lighter",
+    items: [
+      "Price tiers from $ to $$$$, judged against what that kind of food usually costs in NYC, with an \"Up to\" control (replaces \"Under $15\")",
+      "Listed NYC prices for orders at 18 of the biggest chains",
+      "High protein is now a real filter: on by default for meals, and it remembers if you turn it off",
+      "New Lighter filter: moderate calories, fat, sodium and sugar",
+      "Filters judge each order, so every card shows the best order that fits; spots that only miss on price move to \"Worth a splurge\"",
+      "Daily email digest now goes out as the daily digest, only to daily subscribers",
+    ],
+  },
+  {
+    date: "Dec 5–9, 2026",
+    title: "Cheap Healthy Meals Near You",
+    items: [
+      "Homepage refocused on cheap, healthy meals near you, ranked with fiber and protein per dollar",
+      "Spot pages stay up during city open-data outages",
+      "Faster run routes on slow elevation lookups, and fixed install screenshots",
+    ],
+  },
+  {
     date: "Mar 15, 2026",
     title: "Maternal Health Section + Wastewater Surveillance",
     items: [

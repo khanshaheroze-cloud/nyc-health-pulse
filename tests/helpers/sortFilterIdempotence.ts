@@ -149,7 +149,7 @@ export async function runSortFilterScenario(page: Page) {
   expect(await page.getByText(/^Updated /).first().innerText()).toBe(updatedLabel);
 
   // ── Filter chips: subset of the canonical set on; exact restore off ────────
-  for (const label of [/Under \$15/, /Quick \(under 5 min\)/]) {
+  for (const label of [/High protein/, /Lighter/, /Quick \(under 5 min\)/]) {
     const chip = page.getByRole("button", { name: label });
     const wasPressed = (await chip.getAttribute("aria-pressed")) === "true";
 

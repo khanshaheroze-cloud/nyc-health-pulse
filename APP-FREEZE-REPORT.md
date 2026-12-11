@@ -47,7 +47,7 @@ app build needs to run.
 - Trackers: nutrition (USDA search) and workout
 - `/admin/metrics` — funnel dashboard (Supabase events; kill/continue gate Aug 9)
 - PWA (manifest + sw.js), OG images, JSON-LD, sitemap, print styles
-- Email: `/api/subscribe` (two intentional lists), `/api/digest` (crons Mon + daily 1pm UTC)
+- Email: `/api/subscribe` (two intentional lists), `/api/digest` (crons `/api/digest/weekly` Mon + `/api/digest/daily` 1pm UTC)
   — **Resend domain not yet activated** (manual DNS step, see MEMORY)
 - Push scaffolding: `/api/push/*` (register, AQI alert, meal nudge) — needs Supabase +
   PUSH_SECRET/CRON_SECRET; not user-visible yet

@@ -494,14 +494,19 @@ export async function fetchAirNowAQI(): Promise<AirNowAQI | null> {
   const key = process.env.AIRNOW_API_KEY;
   if (!key) return null;
   try {
+    type Obs = { AQI: number; Category: { Name: string }; ParameterName: string; ReportingArea: string };
+    // The citywide AQI is the max over three ZIPs, so one ZIP that times out
+    // lowers it on whichever page rendered during the blip (Dec 2026: the
+    // homepage showed 33 while /air-quality showed 28 from the same build).
+    // Retry a failed ZIP once before giving up on it.
+    const fetchZip = (zip: string): Promise<Obs[] | null> =>
+      fetchWithTimeout(
+        `${AIRNOW_BASE}?format=application/json&zipCode=${zip}&distance=5&API_KEY=${key}`,
+        { next: { revalidate: 3600 } },
+      ).then(r => (r.ok ? (r.json() as Promise<Obs[]>) : null))
+        .catch(() => null);
     const results = await Promise.all(
-      AIRNOW_ZIPS.map(zip =>
-        fetchWithTimeout(
-          `${AIRNOW_BASE}?format=application/json&zipCode=${zip}&distance=5&API_KEY=${key}`,
-          { next: { revalidate: 3600 } },
-        ).then(r => r.ok ? r.json() as Promise<{ AQI: number; Category: { Name: string }; ParameterName: string; ReportingArea: string }[]> : [])
-          .catch(() => [] as { AQI: number; Category: { Name: string }; ParameterName: string; ReportingArea: string }[])
-      )
+      AIRNOW_ZIPS.map(async zip => (await fetchZip(zip)) ?? (await fetchZip(zip)) ?? []),
     );
     const all = results.flat();
     if (all.length === 0) return null;

@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
         </div>
 
         <div style={{ display: "flex", fontSize: 22, color: "#6B716B" }}>
-          pulsenyc.app — macro-friendly meals under $15, near you
+          pulsenyc.app — macro-friendly meals near you, with exactly what to order
         </div>
       </div>
     ),

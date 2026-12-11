@@ -3,11 +3,25 @@
  *  - canonical dedupe by restaurantId FIRST; sorting/filtering only ever
  *    re-orders or subsets this array (idempotent — no accumulation)
  *  - known-closed and liveness-labeled venues never rank
- *  - the ranked five are under-$15 ONLY; over-$15 goes to "Worth a splurge";
- *    pickless venues go to "ordering guidance", never ranked
+ *  - filters judge each ORDER (lib/menuFilters.ts, shared byte-for-byte with
+ *    the web): a venue ranks when any pick passes High protein / Lighter /
+ *    the "Up to $…$$$$" cap, headlining the best pick that passes; venues
+ *    whose picks fail only on price go to "Worth a splurge"; pickless venues
+ *    go to "ordering guidance", never ranked
  * Pure module — unit-tested in __tests__/results.test.ts.
  */
 import type { ApiRestaurant } from "./types";
+import {
+  DEFAULT_MAX_TIER,
+  TIER_NAMES,
+  TIER_SYMBOLS,
+  defaultHighProtein,
+  pickTier,
+  splitPicks,
+  tierBonus,
+  type FilterMeal,
+  type TierCap,
+} from "./menuFilters";
 
 export type SortKey = "score" | "protein" | "calories" | "distance" | "protein-per-dollar";
 
@@ -19,12 +33,15 @@ export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "protein-per-dollar", label: "Protein per $" },
 ];
 
-export type FilterChip = "high-protein" | "under-15" | "quick" | "open-now";
+export type FilterChip = "high-protein" | "lighter" | "quick" | "open-now";
+
+export { DEFAULT_MAX_TIER, defaultHighProtein };
+export type { TierCap };
 
 export interface ResultSections {
-  /** The promised five — under-$15 picks only. */
+  /** The ranked five — orders that pass every active filter. */
   ranked: ApiRestaurant[];
-  /** Over-$15 venues, under an explicit divider (max 3). */
+  /** Venues whose orders pass every filter except price (max 3). */
   splurge: ApiRestaurant[];
   /** No coherent picks for this meal — guidance only, never ranked (max 3). */
   guidance: ApiRestaurant[];
@@ -32,17 +49,23 @@ export interface ResultSections {
 
 const topPick = (r: ApiRestaurant) => r.topPicks[0];
 
-/** Known order price wins; unknown falls back to the venue's price band. */
-export function isUnder15(r: ApiRestaurant): boolean {
-  const price = topPick(r)?.estPrice;
-  return price != null ? price <= 15 : r.priceRange <= 2;
+/** Tier of the venue's headline order ($ = 1 … $$$$ = 4). */
+export function headlineTier(r: ApiRestaurant): TierCap {
+  const p = topPick(r);
+  return p ? pickTier(p, r.priceRange) : pickTier({ calories: 0, protein: 0 }, r.priceRange);
 }
 
-/** Web wedgeScore: PulseScore with the under-$15 anchor baked in, +2 for
- *  in-person-verified menus. The default order IS "macro-friendly under $15". */
+/** "$$ · Affordable" — the headline order's tier, relative to its kind of food. */
+export function tierLabel(r: ApiRestaurant): string {
+  const t = headlineTier(r);
+  return `${TIER_SYMBOLS[t]} · ${TIER_NAMES[t]}`;
+}
+
+/** Web wedgeScore: PulseScore with a price nudge by tier (+8 for $/$$, 0 for
+ *  $$$, −8 for $$$$), +2 for in-person-verified menus. */
 export function wedgeScore(r: ApiRestaurant): number {
   const base = topPick(r)?.pulseScore ?? 0;
-  return base + (isUnder15(r) ? 8 : 0) - (r.priceRange >= 3 ? 8 : 0) + (r.verifiedBadge === "verified" ? 2 : 0);
+  return base + tierBonus(headlineTier(r)) + (r.verifiedBadge === "verified" ? 2 : 0);
 }
 
 function sortBy(list: ApiRestaurant[], key: SortKey): ApiRestaurant[] {
@@ -72,9 +95,16 @@ function sortBy(list: ApiRestaurant[], key: SortKey): ApiRestaurant[] {
 
 export function sectionResults(
   restaurants: ApiRestaurant[],
-  opts: { sort?: SortKey; chips?: Set<FilterChip> } = {},
+  opts: { sort?: SortKey; chips?: Set<FilterChip>; meal?: FilterMeal; maxTier?: TierCap } = {},
 ): ResultSections {
   const chips = opts.chips ?? new Set<FilterChip>();
+  const meal: FilterMeal = opts.meal ?? "lunch";
+  const filters = {
+    highProtein: chips.has("high-protein"),
+    lighter: chips.has("lighter"),
+    // No cap given = any price (callers that show the price control pass it)
+    maxTier: opts.maxTier ?? 4,
+  };
 
   // Canonical array: dedupe by venue identity FIRST (web July 6 audit — sort
   // clicks rendered one diner twelve times when keys collided).
@@ -90,26 +120,35 @@ export function sectionResults(
   // true). Unknown hours stay rankable — never claimed open, never punished.
   let filtered = canonical.filter((r) => r.openState !== "closed" && !r.livenessLabel);
 
-  if (chips.has("high-protein")) filtered = filtered.filter((r) => (topPick(r)?.protein ?? 0) >= 20);
   if (chips.has("quick")) filtered = filtered.filter((r) => r.walkMinutes <= 5);
   // "Open now" = KNOWN-open only — we never claim open without data.
   if (chips.has("open-now")) filtered = filtered.filter((r) => r.openState === "open");
-  if (chips.has("under-15")) filtered = filtered.filter(isUnder15);
 
-  const sorted = sortBy(filtered, opts.sort ?? "score");
+  const rankable: ApiRestaurant[] = [];
+  const splurgeable: ApiRestaurant[] = [];
+  const pickless: ApiRestaurant[] = [];
+  for (const r of filtered) {
+    if (r.topPicks.length === 0) {
+      pickless.push(r);
+      continue;
+    }
+    const { eligible, splurge } = splitPicks(r.topPicks, meal, filters, r.priceRange);
+    if (eligible.length > 0) rankable.push({ ...r, topPicks: eligible.slice(0, 3) });
+    else if (splurge.length > 0) splurgeable.push({ ...r, topPicks: splurge.slice(0, 3) });
+  }
 
-  const withPicks = sorted.filter((r) => topPick(r));
-  const guidance = sorted.filter((r) => !topPick(r)).slice(0, 3);
-  const under15 = withPicks.filter(isUnder15);
-  const over15 = withPicks.filter((r) => !isUnder15(r));
-
-  return { ranked: under15.slice(0, 5), splurge: over15.slice(0, 3), guidance };
+  const sort = opts.sort ?? "score";
+  return {
+    ranked: sortBy(rankable, sort).slice(0, 5),
+    splurge: sortBy(splurgeable, sort).slice(0, 3),
+    guidance: sortBy(pickless, sort).slice(0, 3),
+  };
 }
 
 /** Price label parity: exact estimate when known, honest ~$ band when not. */
 export function orderPriceLabel(r: ApiRestaurant): string {
   const price = topPick(r)?.estPrice;
-  if (price != null) return `~$${price}`;
+  if (price != null) return `~$${Number.isInteger(price) ? price : price.toFixed(2)}`;
   if (r.priceRange <= 1) return "~$5–10";
   if (r.priceRange <= 2) return "~$10–15";
   return "~$15+";

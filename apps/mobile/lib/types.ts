@@ -41,6 +41,14 @@ export interface TopPick {
   estPrice: number | null;
   /** Brand has nothing under the 600-cal display target — label, don't hide. */
   overCalTarget?: boolean;
+  /** mg / g; null = unknown (Lighter lets unknowns pass). Dec 2026. */
+  sodium?: number | null;
+  sugar?: number | null;
+  /** 1 ($) … 4 ($$$$), relative to the kind of food (web src/lib/priceTiers.ts). */
+  priceTier?: number | null;
+  /** item | brand | verified | estimate | band */
+  priceBasis?: string | null;
+  foodType?: string | null;
 }
 
 export interface CategoryChip {

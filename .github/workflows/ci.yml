@@ -73,7 +73,7 @@ jobs:
         run: pnpm exec playwright install chromium --with-deps
 
       - name: Data validation + unit tests (no server needed)
-        run: pnpm exec playwright test tests/curated-picks.spec.ts tests/venue-normalize.spec.ts --project=chromium
+        run: pnpm exec playwright test tests/curated-picks.spec.ts tests/venue-normalize.spec.ts tests/menu-filters.spec.ts --project=chromium
 
       - name: E2E regression suite
         run: pnpm exec playwright test --project=chromium --project=mobile

@@ -18,28 +18,28 @@ test.describe("price anchor", () => {
     }
   });
 
-  test("Under $15 toggle filters results", async ({ page }) => {
+  test("price control caps the ranked cards' tier", async ({ page }) => {
     await page.goto("/");
     const cards = page.locator(CARDS).filter({ hasText: /min walk/ });
     await expect(cards.first()).toBeVisible({ timeout: 20_000 });
+    const grid = page.locator('[data-testid="ranked-grid"]');
 
-    const chip = page.getByRole("button", { name: /Under \$15/ });
-    await expect(chip).toBeVisible();
-
-    // Force it ON regardless of meal-based default, then every visible card
-    // must be in an under-$15 band (~$15+ cards excluded)
-    if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
-    await expect(cards.first()).toBeVisible({ timeout: 10_000 });
-    const onCount = await cards.count();
-    for (let i = 0; i < onCount; i++) {
-      const text = (await cards.nth(i).innerText()).replace(/\s+/g, " ");
-      expect(text, `over-$15 card with filter on: ${text}`).not.toMatch(/~\$15\+/);
+    // Cap at $ : every ranked card is "Very cheap" for its kind of food
+    const cheap = page.getByRole("button", { name: "Up to $", exact: true });
+    await cheap.click();
+    await expect(cheap).toHaveAttribute("aria-pressed", "true");
+    const tiers = grid.locator('[data-testid="card-price-tier"]');
+    const n = await tiers.count();
+    for (let i = 0; i < n; i++) {
+      expect(Number(await tiers.nth(i).getAttribute("data-tier")), await tiers.nth(i).innerText()).toBe(1);
     }
 
-    // Toggling OFF must not break results
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "false");
+    // Any price must not break results, and the choice is remembered
+    const any = page.getByRole("button", { name: "Up to $$$$", exact: true });
+    await any.click();
+    await expect(any).toHaveAttribute("aria-pressed", "true");
     await expect(cards.first()).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => localStorage.getItem("pulsenyc:maxTier"))).toBe("4");
   });
 });
 
