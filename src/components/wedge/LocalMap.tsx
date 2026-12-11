@@ -225,7 +225,7 @@ export function LocalMap({ center, pins, isDefault, onOpenDetails }: LocalMapPro
 
       <div className="px-4 py-2 flex items-center gap-3 text-[11px] text-[#6B716B]">
         <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-full bg-[#1A1A1A]" /> Top picks</span>
-        <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-full bg-[#8A6A1C]" /> Over $15</span>
+        <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-full bg-[#8A6A1C]" /> Above your price</span>
         <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-full bg-[#6B8F78]" /> Ordering tips</span>
         <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 rounded-full bg-[#B8B4AC]" /> Closed</span>
       </div>

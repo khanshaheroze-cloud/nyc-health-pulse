@@ -18,11 +18,15 @@ export function WedgeHero({ rankedCount = null }: WedgeHeroProps) {
 
   useEffect(() => {
     const fmt = () => {
-      const d = new Date();
-      const h = d.getHours();
-      const m = d.getMinutes().toString().padStart(2, "0");
-      const ampm = h >= 12 ? "PM" : "AM";
-      setTime(`${h % 12 || 12}:${m} ${ampm}`);
+      // The badge says NYC, so show NYC's clock, not the device's
+      setTime(
+        new Intl.DateTimeFormat("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+          timeZone: "America/New_York",
+        }).format(new Date()),
+      );
       setDark(isDarkBand(getTimeBand()));
     };
     fmt();
