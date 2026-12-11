@@ -25,13 +25,13 @@ async function checkAndNotify() {
     );
     if (maxAqi >= 101) {
       new Notification("NYC Air Quality Alert", {
-        body: `Current AQI: ${maxAqi} â€” ${getAqiCategory(maxAqi)}. Check /air-quality for details.`,
+        body: `Current AQI: ${maxAqi} — ${getAqiCategory(maxAqi)}. Check /air-quality for details.`,
         icon: "/apple-icon",
         tag: "aqi-alert",
       });
     }
   } catch (_) {
-    // Silently fail â€” non-critical
+    // Silently fail — non-critical
   }
 }
 
@@ -84,7 +84,7 @@ export function AqiNotificationButton() {
   if (state === "denied") {
     return (
       <p className="text-[11px] text-muted mt-2">
-        Notifications blocked â€” enable in browser settings to receive AQI alerts.
+        Notifications blocked — enable in browser settings to receive AQI alerts.
       </p>
     );
   }
@@ -101,7 +101,7 @@ export function AqiNotificationButton() {
         }
       >
         <span>{state === "granted" ? "ðŸ””" : "ðŸ”•"}</span>
-        {state === "granted" ? "AQI alerts on â€” click to disable" : "Get AQI alerts"}
+        {state === "granted" ? "AQI alerts on — click to disable" : "Get AQI alerts"}
         {state === "granted" && (
           <span className="w-1.5 h-1.5 rounded-full bg-hp-green live-pulse" />
         )}
