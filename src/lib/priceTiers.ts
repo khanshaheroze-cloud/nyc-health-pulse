@@ -128,6 +128,9 @@ export function classifyFoodType(name: string, category = ""): FoodType {
   if (RE.sitDownBreakfast.test(n) && !/\bfries\b/.test(n)) return "sit-down";
   if (RE.breakfastSandwich.test(n)) return "breakfast-sandwich";
   if (/cheesecake/.test(n)) return "pastry-snack";
+  // A slice combo ("Cheese Slice + Side Salad", "2 Slices + Drink") is a
+  // lunch, not one slice: judging $7 against a $4 slice made it "$$$$"
+  if (/\b(pizza|slices?)\b/.test(n) && /\+|\b(2|two|3|three) slices\b/.test(n)) return "deli-sandwich";
   if (RE.pizzaSlice.test(n)) return "pizza-slice";
   // A soup, or a soup combo ("Minestrone + Side Salad", "Soup + Half
   // Sandwich"), prices like a deli lunch, not like a side

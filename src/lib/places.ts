@@ -29,6 +29,12 @@ export interface PlaceLite {
   weeklyHours: WeeklyHours | null;
   rating: number | null;
   userRatingCount: number | null;
+  /** Google price level (PRICE_LEVEL_INEXPENSIVE … PRICE_LEVEL_VERY_EXPENSIVE).
+   *  Optional: cache rows written before Dec 2026 don't carry it. */
+  priceLevel?: string | null;
+  /** Google's per-person price range in whole dollars, when it has one. */
+  priceRangeStart?: number | null;
+  priceRangeEnd?: number | null;
 }
 
 /** Outcome of matching one DOHMH venue against Places.
@@ -66,6 +72,9 @@ const FIELD_MASK = [
   "places.displayName",
   "places.rating",
   "places.userRatingCount",
+  // Same Enterprise SKU as rating/userRatingCount — no new billing tier.
+  "places.priceLevel",
+  "places.priceRange",
 ].join(",");
 
 // ── Places API (New) hours → WeeklyHours ─────────────────────────────────────
@@ -353,6 +362,14 @@ interface RawPlace {
   regularOpeningHours?: { periods?: { open?: NewPeriodPoint; close?: NewPeriodPoint }[] };
   rating?: number;
   userRatingCount?: number;
+  priceLevel?: string;
+  priceRange?: { startPrice?: { units?: string }; endPrice?: { units?: string } };
+}
+
+function moneyUnits(m: { units?: string } | undefined): number | null {
+  if (!m?.units) return null;
+  const n = Number(m.units);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 function toPlaceLite(raw: RawPlace): PlaceLite | null {
@@ -369,6 +386,9 @@ function toPlaceLite(raw: RawPlace): PlaceLite | null {
     weeklyHours: newPlacesPeriodsToWeekly(raw.regularOpeningHours?.periods),
     rating: raw.rating ?? null,
     userRatingCount: raw.userRatingCount ?? null,
+    priceLevel: raw.priceLevel ?? null,
+    priceRangeStart: moneyUnits(raw.priceRange?.startPrice),
+    priceRangeEnd: moneyUnits(raw.priceRange?.endPrice),
   };
 }
 
