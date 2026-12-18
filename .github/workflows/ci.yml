@@ -73,7 +73,7 @@ jobs:
         run: pnpm exec playwright install chromium --with-deps
 
       - name: Data validation + unit tests (no server needed)
-        run: pnpm exec playwright test tests/curated-picks.spec.ts tests/venue-normalize.spec.ts tests/menu-filters.spec.ts --project=chromium
+        run: pnpm exec playwright test tests/curated-picks.spec.ts tests/venue-normalize.spec.ts tests/menu-filters.spec.ts tests/places-price-fit.spec.ts --project=chromium
 
       - name: E2E regression suite
         run: pnpm exec playwright test --project=chromium --project=mobile
@@ -94,3 +94,29 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  # The Expo app (apps/mobile) had no automated checks before the Dec 2026
+  # launch readiness pass. Its own lockfile (npm), its own typecheck and jest.
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test -- --ci

@@ -13,6 +13,7 @@ import { orderPicks, applyCalDisplayRule } from "@/lib/pickRanking";
 import { isDessertBrand, classifyBar, barChipLabel, isAllowlistedFoodBar } from "@/lib/venuePolicy";
 import { chainPriceFields, priceFields, type PriceBasis } from "@/lib/itemPrices";
 import type { FoodType, PriceTier } from "@/lib/priceTiers";
+import { templateFitsPlaceTypes, priceTooHighForTemplate, venuePriceBandFromGoogle } from "@/lib/placesPriceFit";
 import { scoreMeal, estimateFiber, proteinPerDollar } from "@/lib/mealRanking";
 import { getPlacesProvider, placesCallsToday } from "@/lib/places";
 import { computeLiveness, livenessLabel, RANKED_EXCLUDED_LIVENESS, type Liveness } from "@/lib/liveness";
@@ -48,7 +49,8 @@ function logExclusion(dba: string | undefined, reason: string | undefined) {
 function priceTierLabel(priceRange: number): string {
   if (priceRange <= 1) return "$";
   if (priceRange <= 2) return "$$";
-  return "$$$";
+  if (priceRange <= 3) return "$$$";
+  return "$$$$";
 }
 
 const SNACK_FULL_MEAL_RE = /\b(entrees?|plates?|platters?|dinners?|combos?|family\s*size)\b/i;
@@ -972,6 +974,35 @@ export async function GET(req: NextRequest) {
                 meal as MealCategory,
               );
               if (v.topPicks.length > 0) v.orderingTip = foodTemplate.orderingTip;
+            }
+          }
+
+          // Template fit (Dec 18 2026 price spot test): a generic venue whose
+          // Google cuisine types or price level contradict its pick template
+          // drops to ordering guidance instead of showing invented dishes at
+          // invented prices (Joe Coffee as a diner, Sagaponack's $20–32 mains
+          // as a "$14 grilled fish plate"). The venue's price chip follows
+          // Google when Google has one.
+          if (v.isGeneric && !v.verifiedSlug) {
+            const templateKey = v.slug.replace("generic-", "");
+            const typeMismatch = !templateFitsPlaceTypes(templateKey, place.types);
+            const tooPricey = priceTooHighForTemplate(place);
+            if (v.topPicks.length > 0 && (typeMismatch || tooPricey)) {
+              logExclusion(
+                v.restaurantName,
+                typeMismatch
+                  ? `picks dropped: Places types [${place.types.join(", ")}] don't fit the ${templateKey} template`
+                  : `picks dropped: Places price ${place.priceLevel ?? `from $${place.priceRangeStart}`} is above the ${templateKey} template`,
+              );
+              v.topPicks = [];
+              // The cuisine tip still holds at a pricier place of the same
+              // cuisine; it's wrong when the cuisine itself was wrong.
+              if (typeMismatch) v.orderingTip = undefined;
+            }
+            const band = venuePriceBandFromGoogle(place);
+            if (band != null) {
+              v.priceRange = band;
+              v.priceTier = priceTierLabel(band);
             }
           }
 
