@@ -983,9 +983,10 @@ export async function GET(req: NextRequest) {
           // invented prices (Joe Coffee as a diner, Sagaponack's $20–32 mains
           // as a "$14 grilled fish plate"). The venue's price chip follows
           // Google when Google has one.
+          let typeMismatch = false;
           if (v.isGeneric && !v.verifiedSlug) {
             const templateKey = v.slug.replace("generic-", "");
-            const typeMismatch = !templateFitsPlaceTypes(templateKey, place.types);
+            typeMismatch = !templateFitsPlaceTypes(templateKey, place.types);
             const tooPricey = priceTooHighForTemplate(place);
             if (v.topPicks.length > 0 && (typeMismatch || tooPricey)) {
               logExclusion(
@@ -1016,7 +1017,12 @@ export async function GET(req: NextRequest) {
           if (v.isGeneric && !refinedCategoryOverride(v.restaurantName)) {
             const placesCat = categoryFromPlacesTypes(place.types);
             if (placesCat) {
-              v.refinedCategory = reconcileGenericCategory(placesCat, v.slug.replace("generic-", ""), v.refinedCategory ?? null);
+              // When the template itself was wrong (its picks were dropped
+              // above), Google's category is the truth: Joe Coffee is a café,
+              // not a "Diner".
+              v.refinedCategory = typeMismatch
+                ? placesCat
+                : reconcileGenericCategory(placesCat, v.slug.replace("generic-", ""), v.refinedCategory ?? null);
             }
             v.categoryChip = v.refinedCategory ? CATEGORY_META[v.refinedCategory] : null;
           }
