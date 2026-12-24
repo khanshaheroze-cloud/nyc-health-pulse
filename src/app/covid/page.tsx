@@ -19,16 +19,19 @@ import { SectionShell } from "@/components/SectionShell";
 import { KPICard } from "@/components/KPICard";
 import { CovidMonthlyChart, CovidBoroughChart } from "@/components/CovidCharts";
 import { WastewaterTrendChart } from "@/components/WastewaterChart";
-import { fetchCovidMonthly, fetchCovidByBorough, fetchWastewaterCitywide } from "@/lib/liveData";
+import { fetchCovidMonthly, fetchCovidByBorough, fetchCovidDataThrough, fetchWastewaterCitywide, shortDateLabel } from "@/lib/liveData";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { covidMonthly, covidByBorough } from "@/lib/data";
 
 export default async function CovidPage() {
-  const [monthly, byBorough, wastewater] = await Promise.all([
+  const [monthly, byBorough, wastewater, covidThrough] = await Promise.all([
     fetchCovidMonthly(),
     fetchCovidByBorough(),
     fetchWastewaterCitywide(),
+    fetchCovidDataThrough(),
   ]);
+  // DOHMH publishes months behind: say which 90 days the totals cover
+  const throughLabel = byBorough ? shortDateLabel(covidThrough) : "";
 
   const liveAt = new Date().toISOString();
 
@@ -76,7 +79,7 @@ export default async function CovidPage() {
     >
       <ScrollReveal>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(185px,1fr))] gap-2.5 mb-6">
-        <KPICard label="Cases (90d)"      value={totalCases.toLocaleString("en-US")} sub="All boroughs" color="blue" tag={covidTag} lastUpdated={covidTag === "LIVE" ? liveAt : undefined} />
+        <KPICard label="Cases (90d)"      value={totalCases.toLocaleString("en-US")} sub={throughLabel ? `All boroughs · to ${throughLabel}` : "All boroughs"} color="blue" tag={covidTag} lastUpdated={covidTag === "LIVE" ? liveAt : undefined} />
         <KPICard label="Hospitalizations" value={totalHosp.toLocaleString("en-US")}  sub={`${totalCases > 0 ? ((totalHosp/totalCases)*100).toFixed(1) : "9.8"}% of cases`} color="orange" tag={covidTag} lastUpdated={covidTag === "LIVE" ? liveAt : undefined} />
         <KPICard label="Deaths (3mo)"     value={totalDeaths.toLocaleString("en-US")} sub="Recent 3 months" color="red" tag={covidTag} lastUpdated={covidTag === "LIVE" ? liveAt : undefined} />
         <KPICard label="Highest Borough"  value={topBorough?.borough ?? "Queens"} sub={`${topBorough?.cases.toLocaleString("en-US") ?? "—"} cases`} color="purple" tag={covidTag} lastUpdated={covidTag === "LIVE" ? liveAt : undefined} />

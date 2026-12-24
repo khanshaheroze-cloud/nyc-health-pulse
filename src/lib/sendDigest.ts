@@ -4,10 +4,13 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { neighborhoods } from "@/lib/neighborhoodData";
 import {
+  fetchAirNowAQI,
   fetchCitywideAirQuality,
   fetchCovidByBorough,
+  fetchCovidDataThrough,
   fetchCriticalViolationsCount,
   fetchWaterQuality,
+  shortDateLabel,
 } from "@/lib/liveData";
 
 export type DigestFrequency = "daily" | "weekly";
@@ -32,19 +35,34 @@ export async function sendDigest(req: Request, frequency: DigestFrequency) {
   const resend = new Resend(apiKey);
 
   // Fetch live KPIs
-  const [airData, covidData, violations, waterData] = await Promise.all([
+  const [airNow, airData, covidData, covidThrough, violations, waterData] = await Promise.all([
+    fetchAirNowAQI(),
     fetchCitywideAirQuality(),
     fetchCovidByBorough(),
+    fetchCovidDataThrough(),
     fetchCriticalViolationsCount(),
     fetchWaterQuality(),
   ]);
 
-  const pm25 = airData?.pm25.toFixed(1) ?? "6.7";
-  const totalHosp = covidData?.reduce((s, d) => s + d.hosp, 0) ?? 1763;
-  const critViol = violations ?? 990;
+  // Dec 2026: the digest showed the NYCCAS ANNUAL PM2.5 average (7.9, the
+  // same every day) under "Air Quality", and made-up fallbacks (6.7, 1,763,
+  // 990, 99.9%) whenever a feed failed. Today's AirNow AQI leads; the annual
+  // average is labeled as one; a failed feed says "Not available".
+  const NA = "Not available";
+  const airKpi = airNow
+    ? { label: "Air Quality (AQI now)", value: `${airNow.aqi} · ${airNow.category}` }
+    : airData
+      ? { label: "PM2.5 (annual average)", value: `${airData.pm25.toFixed(1)} μg/m³` }
+      : { label: "Air Quality", value: NA };
+  const throughLabel = shortDateLabel(covidThrough);
+  const covidKpi = {
+    label: throughLabel ? `COVID Hosp (90d to ${throughLabel})` : "COVID Hosp (90d)",
+    value: covidData ? covidData.reduce((s, d) => s + d.hosp, 0).toLocaleString() : NA,
+  };
+  const critViol = violations != null ? violations.toLocaleString() : NA;
   const waterPct = waterData
-    ? ((1 - waterData.coliformDetected / waterData.totalSamples) * 100).toFixed(1)
-    : "99.9";
+    ? `${((1 - waterData.coliformDetected / waterData.totalSamples) * 100).toFixed(1)}% clean`
+    : NA;
 
   // Neighborhood spotlight (week-of-year index)
   const weekOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / (7 * 24 * 60 * 60 * 1000));
@@ -85,10 +103,10 @@ export async function sendDigest(req: Request, frequency: DigestFrequency) {
       <h2 style="color:#1A1D1A;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin:0 0 12px">${isDaily ? "Today's" : "This Week's"} Metrics</h2>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         ${[
-          { label: "Air Quality (PM2.5)", value: `${pm25} μg/m³`, color: "#4A7C59" },
-          { label: "COVID Hosp (90d)",    value: totalHosp.toLocaleString(), color: "#2850AD" },
-          { label: "Critical Food Violations", value: critViol.toLocaleString(), color: "#7c3aed" },
-          { label: "Water Safety",        value: `${waterPct}% clean`, color: "#0891b2" },
+          { ...airKpi, color: "#4A7C59" },
+          { ...covidKpi, color: "#2850AD" },
+          { label: "Critical Food Violations", value: critViol, color: "#7c3aed" },
+          { label: "Water Safety",        value: waterPct, color: "#0891b2" },
         ].map(({ label, value, color }) => `
         <div style="background:#ffffff;border:1px solid #E8E4DE;border-radius:12px;padding:16px;border-top:3px solid ${color}">
           <div style="color:#5C635C;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px">${label}</div>
@@ -137,7 +155,7 @@ export async function sendDigest(req: Request, frequency: DigestFrequency) {
 
     <!-- Footer -->
     <div style="border-top:1px solid #e2e8e4;padding-top:16px;text-align:center">
-      <p style="color:#6B716B;font-size:10px;margin:0">Pulse NYC · pulsenyc.app · Weekly digest</p>
+      <p style="color:#6B716B;font-size:10px;margin:0">Pulse NYC · pulsenyc.app · ${subjectLabel} digest</p>
     </div>
   </div>
 </body>
