@@ -60,10 +60,6 @@ function dateOnlyDaysAgo(n: number): string {
   return daysAgo(n).split("T")[0];
 }
 
-// floating_timestamp fields: ISO format without the Z timezone suffix
-function floatingTimestampDaysAgo(n: number): string {
-  return daysAgo(n).slice(0, 23); // "2025-11-01T20:53:43.206" — no Z
-}
 
 // ─── Food Safety ──────────────────────────────────────────────────────────────
 
@@ -255,8 +251,32 @@ export async function fetchCovidMonthly(): Promise<
   } catch { return null; }
 }
 
+/** Latest COMPLETE day in the DOHMH COVID dataset, as a floating timestamp
+ *  ("2026-06-30T00:00:00.000"), or null. The dataset lags by months, so a
+ *  window counted back from today can hold no complete rows at all (Dec 2026:
+ *  the site and the daily digest showed "0" hospitalizations from Dec 9). */
+export async function fetchCovidDataThrough(): Promise<string | null> {
+  try {
+    const params = new URLSearchParams({
+      "$select": "max(date_of_interest) as latest",
+      "$where": "incomplete='0'",
+    });
+    const res = await fetchWithTimeout(`${COVID_API}?${params}`, { next: { revalidate: 86400 } });
+    if (!res.ok) return null;
+    const raw = await res.json() as { latest?: string }[];
+    return raw[0]?.latest ?? null;
+  } catch { return null; }
+}
+
 export async function fetchCovidByBorough(): Promise<{ borough: string; cases: number; hosp: number }[] | null> {
   try {
+    // The 90 days that END at the dataset's latest complete day — the same
+    // "90d" the page and digest labels promise — not the 90 days before today.
+    const through = await fetchCovidDataThrough();
+    if (!through) return null;
+    const end = new Date(`${through.slice(0, 19)}Z`);
+    if (Number.isNaN(end.getTime())) return null;
+    const start = new Date(end.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 23);
     // COVID dataset has per-borough columns with bx/bk/mn/qn/si prefixes
     const params = new URLSearchParams({
       "$select": [
@@ -266,14 +286,15 @@ export async function fetchCovidByBorough(): Promise<{ borough: string; cases: n
         "sum(qn_case_count) as qn_cases", "sum(qn_hospitalized_count) as qn_hosp",
         "sum(si_case_count) as si_cases", "sum(si_hospitalized_count) as si_hosp",
       ].join(","),
-      // 180-day window + no-Z floating_timestamp format (dataset lags ~4 months)
-      "$where": `date_of_interest>'${floatingTimestampDaysAgo(180)}' AND incomplete='0'`,
+      "$where": `date_of_interest>'${start}' AND incomplete='0'`,
     });
     const res = await fetchWithTimeout(`${COVID_API}?${params}`, { next: { revalidate: 86400 } });
     if (!res.ok) return null;
     const raw = await res.json() as Record<string, string>[];
-    if (!raw[0]) return null;
     const r = raw[0];
+    // An empty window comes back as one row of nulls: that's "no data", not
+    // zero cases. Callers fall back instead of showing a confident 0.
+    if (!r || Object.values(r).every((v) => v == null || v === "")) return null;
     return [
       { borough: "Bronx",      cases: parseInt(r.bx_cases) || 0, hosp: parseInt(r.bx_hosp) || 0 },
       { borough: "Brooklyn",   cases: parseInt(r.bk_cases) || 0, hosp: parseInt(r.bk_hosp) || 0 },
@@ -282,6 +303,14 @@ export async function fetchCovidByBorough(): Promise<{ borough: string; cases: n
       { borough: "Staten Is.", cases: parseInt(r.si_cases) || 0, hosp: parseInt(r.si_hosp) || 0 },
     ].sort((a, b) => b.cases - a.cases);
   } catch { return null; }
+}
+
+/** "Jun 30" style label for a floating timestamp, or "". */
+export function shortDateLabel(floating: string | null | undefined): string {
+  if (!floating) return "";
+  const d = new Date(`${floating.slice(0, 19)}Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 // ─── Census ACS Demographics ──────────────────────────────────────────────────
